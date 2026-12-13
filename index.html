@@ -769,6 +769,22 @@
       .app-state{font-size:8px;bottom:0;right:0}
       .app-state::before{width:4px;height:4px}
     }
+
+    /* Live aggregate session count under the existing top-right clock. */
+    .clock .online-counter{
+      display:flex;align-items:center;justify-content:flex-end;
+      gap:5px;margin-top:5px;padding-top:5px;
+      border-top:1px solid rgba(225,238,255,.24);
+      color:#fff;font-size:clamp(10px,.8vw,12px);font-weight:600;
+      white-space:nowrap;
+    }
+    .online-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#a2adc2}
+    .online-counter.ready .online-dot{background:#3cec9d;box-shadow:0 0 7px rgba(60,236,157,.6)}
+    .online-counter strong{font-variant-numeric:tabular-nums;font-size:1.15em}
+    @media(max-width:700px){
+      .clock .online-counter{gap:3px;margin-top:2px;padding-top:3px;font-size:9px}
+      .online-dot{width:5px;height:5px}
+    }
   </style>
 </head>
 <body>
@@ -776,7 +792,7 @@
   <main>
     <header>
       <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div>
-      <div class="clock"><span id="date"></span><time id="time"></time></div>
+      <div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div>
       <div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button></div>
     </header>
 
@@ -927,6 +943,28 @@
       else leavePresence();
     });
     window.addEventListener("pagehide",leavePresence);
+
+    // Public aggregate, not individual employee accounts or external app sessions.
+    const onlineCounter=document.getElementById("online-counter");
+    const onlineNumber=document.getElementById("online-number");
+    async function refreshOnlineCount(){
+      if(!presenceEnabled)return;
+      try{
+        const response=await fetch(apiBase+"/api/online",{cache:"no-store",signal:AbortSignal.timeout(7000)});
+        if(!response.ok)throw Error("Online counter unavailable");
+        const data=await response.json();
+        if(!Number.isInteger(data.active_sessions)||data.active_sessions<0)throw Error("Invalid count");
+        onlineNumber.textContent=data.active_sessions.toLocaleString();
+        onlineCounter.classList.add("ready");
+      }catch{
+        onlineNumber.textContent="—";
+        onlineCounter.classList.remove("ready");
+      }
+    }
+    if(presenceEnabled){
+      refreshOnlineCount();
+      setInterval(refreshOnlineCount,15000);
+    }
 
     let installPrompt=null;
     const installButton=document.getElementById("install-app");
