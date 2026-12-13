@@ -146,13 +146,14 @@ app.get("/api/admin/online",admin,async(req,res,next)=>{try{
 const RECENT_ACCESS_MINUTES=5;
 app.get("/api/app-activity",async(req,res,next)=>{try{
  const q=await pool.query(`SELECT a.id AS app_id,
- count(DISTINCT l.session_id)::int AS recently_opened_sessions
- FROM apps a LEFT JOIN launches l ON l.app_id=a.id
- AND l.session_id IS NOT NULL
- AND l.created_at > now() - ($1::int * interval '1 minute')
- WHERE a.enabled=true GROUP BY a.id`,[RECENT_ACCESS_MINUTES]);
+ (SELECT count(DISTINCT l.session_id)::int
+  FROM launches l WHERE l.app_id=a.id
+  AND l.session_id IS NOT NULL
+  AND l.created_at > now() - ($1::int * interval '1 minute')) AS recently_opened_sessions,
+ (SELECT max(l.created_at) FROM launches l WHERE l.app_id=a.id) AS last_access_at
+ FROM apps a WHERE a.enabled=true`,[RECENT_ACCESS_MINUTES]);
  res.json({window_minutes:RECENT_ACCESS_MINUTES,apps:q.rows,updated_at:new Date().toISOString(),
- note:"Counts browser sessions that launched an application from this portal within the last 5 minutes. Not verified users currently online inside those applications."});
+ note:"Recent counts are portal launch sessions. Last access is the latest recorded portal launch timestamp for each app. Neither proves users remain signed in to external applications."});
 }catch(e){next(e)}});
 app.post("/api/launch",async(req,res,next)=>{try{
  if(!/^[0-9a-f-]{36}$/i.test(String(req.body?.id||"")))return res.status(400).json({error:"Invalid app"});
