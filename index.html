@@ -440,7 +440,7 @@
       <article class="card" style="--accent:${accent};--order:${i}">
         <div class="media">
           <div class="preview-wrap">
-            <img class="preview" src="assets/app${i}.${i === 7 ? "svg" : "webp"}" alt="${name} login screen" loading="lazy">
+            <img class="preview" src="assets/app${i}.webp" onerror="if(${i}===7){this.onerror=null;this.src='assets/app7.svg'}" alt="${name} login screen" loading="lazy">
           </div>
         </div>
         <div class="content">
