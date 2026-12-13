@@ -49,6 +49,11 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid #ffffff22}
   </div>
   <p id="online-updated" class="small" role="status" aria-live="polite"></p>
 </section>
+<section class="panel" aria-label="Recent application access">
+  <div class="form-actions" style="justify-content:space-between;align-items:center"><h2>Recent application access (5 min)</h2><button type="button" class="secondary" id="refresh-app-activity">Refresh</button></div>
+  <p class="small">Distinct Workspace browser sessions that opened each application in the last five minutes. These are not confirmed logged-in users inside Payroll, Fleet, or other separate websites.</p>
+  <div id="recent-app-activity"></div><p id="recent-app-updated" class="small"></p>
+</section>
 <section class="panel"><div class="form-actions" style="justify-content:space-between"><h2>Manage applications</h2><button class="secondary" id="logout" type="button">Log out</button></div>
 <p class="small">Changes are stored in PostgreSQL and appear on the public dashboard after refresh. Uploaded screenshots must be placed in the repository's assets folder.</p>
 <div id="app-list" class="list"></div>
@@ -134,6 +139,16 @@ async function refreshReports(){
  renderTable("report-apps",["Application","Launches"],r.by_app.map(x=>[x.title,x.launches]));
  renderTable("report-days",["Date (UTC)","Launches"],r.by_day.map(x=>[String(x.day).slice(0,10),x.launches]));
 }
+async function refreshAppActivity(){
+ if(!token)return;
+ try{
+  const r=await request("/api/app-activity");
+  const byId=new Map(r.apps.map(x=>[x.app_id,x.recently_opened_sessions]));
+  renderTable("recent-app-activity",["Application","Opened (5 min)"],apps.filter(x=>x.enabled).map(x=>[x.title,byId.get(x.id)||0]));
+  $("recent-app-updated").textContent="Updated "+new Date(r.updated_at).toLocaleTimeString()+" · Automatic refresh every 15 seconds";
+ }catch(e){$("recent-app-updated").textContent="Recent access data unavailable: "+e.message}
+}
+$("refresh-app-activity").addEventListener("click",refreshAppActivity);
 async function refreshOnline(){
  if(!token)return;
  try{
@@ -145,10 +160,10 @@ async function refreshOnline(){
   $("online-updated").textContent="Cannot load online count: "+error.message;
  }
 }
-setInterval(()=>{if(token && !$("workspace").classList.contains("hidden"))refreshOnline()},15000);
+setInterval(()=>{if(token && !$("workspace").classList.contains("hidden")){refreshOnline();refreshAppActivity()}},15000);
 $("refresh-online").addEventListener("click",refreshOnline);
 async function bootstrap(){
- try{await Promise.all([refreshApps(),refreshAnnouncements(),refreshReports(),refreshOnline()]);show("workspace");info("Super Admin connected to PostgreSQL-backed API")}
+ try{await Promise.all([refreshApps(),refreshAnnouncements(),refreshReports(),refreshOnline()]);await refreshAppActivity();show("workspace");info("Super Admin connected to PostgreSQL-backed API")}
  catch(e){info(e.message)}
 }
 $("login-form").addEventListener("submit",async e=>{
