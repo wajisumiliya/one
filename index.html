@@ -440,6 +440,33 @@
     }
     .card .card-hitarea::before,.card .card-hitarea::after{display:none!important}
     .card:focus-within{outline:3px solid #ffcc00;outline-offset:-3px}
+
+    /* Borderless floating applications: company photo remains fully visible */
+    .card,.card:hover,.card:focus-within{
+      background:transparent!important;
+      background-image:none!important;
+      border:0!important;
+      border-radius:0!important;
+      box-shadow:none!important;
+      outline:0!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .card::before,.card::after{display:none!important}
+    .card:hover,.card:focus-within{transform:translateY(-3px)}
+    .card:focus-within .card-hitarea{outline:2px solid #ffd34a;outline-offset:-3px}
+    .media,.preview-wrap{
+      background:transparent!important;background-image:none!important;
+      border:0!important;border-radius:0!important;
+      box-shadow:none!important;
+      -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    }
+    .preview-wrap::before,.preview-wrap::after{display:none!important}
+    .preview{border:0;border-radius:0;filter:drop-shadow(0 5px 10px rgba(0,14,40,.25))}
+    .symbol{box-shadow:0 5px 13px rgba(0,14,50,.4)}
+    .card h2{color:#fff;text-shadow:0 2px 6px rgba(0,17,49,.95),0 0 10px rgba(0,17,49,.4)}
+    .card p{color:#f8fbff;text-shadow:0 2px 5px rgba(0,15,45,.95),0 0 8px rgba(0,15,45,.5)}
+    .card .card-hitarea,.card .card-hitarea:hover,.card .card-hitarea:focus-visible{border:0!important;box-shadow:none!important;background:transparent!important}
   </style>
 </head>
 <body>
