@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hasani Workspace | Super Admin</title><meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font:15px Arial,Helvetica,sans-serif;background:linear-gradient(145deg,#071b3d,#153c77);color:#eef5ff;margin:0;min-height:100dvh}
+header{padding:22px clamp(14px,3vw,40px);display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #ffffff24}
+h1{font-size:clamp(20px,2.8vw,31px);margin:0}h2{font-size:19px;margin:0 0 15px}p{line-height:1.45}a{color:#e6cb6d}
+main{width:min(1250px,100%);margin:auto;padding:22px clamp(12px,3vw,36px) 50px}
+.panel{background:#ffffff10;border:1px solid #ffffff25;border-radius:20px;padding:20px;margin:0 0 20px;box-shadow:0 10px 35px #06133148}
+input,textarea,select{font:inherit;max-width:100%;color:#0d2246;background:#fff;border:1px solid #b7c8db;border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:80px}
+button{font:inherit;cursor:pointer;background:#ffcf4d;color:#112648;font-weight:700;padding:10px 15px;border:0;border-radius:10px}
+button:hover{filter:brightness(1.07)}button.secondary{background:#dce8fa}button.danger{background:#ffc9c9;color:#8e1b1b}
+button:disabled{opacity:.5;cursor:not-allowed}
+label{display:flex;flex-direction:column;gap:5px;color:#e5edff;font-size:13px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:10px 0}
+.form-grid .wide{grid-column:1/-1}
+.form-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.list{display:grid;gap:9px;margin:14px 0}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid #ffffff2b;border-radius:11px;background:#0c2c55a3}
+.item strong{flex:1;min-width:190px}.item span{color:#d3e0f2}
+.hidden{display:none!important}.status{padding:10px 0;color:#fbe7a4;min-height:25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px;border-bottom:1px solid #ffffff22}
+.small{font-size:12px;color:#bfcee2}
+@media(max-width:780px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-wrap:wrap}}
+</style></head><body>
+<header><h1>Hasani Workspace · Super Admin</h1><nav><a href="/">Back to Workspace</a></nav></header>
+<main>
+<div id="notice" class="status" role="status" aria-live="polite"></div>
+<section id="setup" class="panel"><h2>Connect Workspace API</h2>
+<p>Configure <code>window.HASANI_API_BASE</code> in <code>config.js</code> with your separately deployed Render API URL. Admin access requires that backend and its PostgreSQL database.</p></section>
+<section id="login" class="panel hidden"><h2>Administrator sign in</h2>
+<form id="login-form"><label>Admin password <input id="pass" type="password" required minlength="12" autocomplete="current-password" style="max-width:360px"></label>
+<div class="form-actions"><button type="submit">Sign in</button></div></form></section>
+<div id="workspace" class="hidden">
+<section class="panel"><div class="form-actions" style="justify-content:space-between"><h2>Manage applications</h2><button class="secondary" id="logout" type="button">Log out</button></div>
+<p class="small">Changes are stored in PostgreSQL and appear on the public dashboard after refresh. Uploaded screenshots must be placed in the repository's assets folder.</p>
+<div id="app-list" class="list"></div>
+<form id="app-form">
+<input id="app-id" type="hidden">
+<div class="form-grid">
+<label>Application name <input id="app-title" maxlength="100" required></label>
+<label>HTTPS login URL <input id="app-url" type="url" required placeholder="https://..."></label>
+<label>Screenshot path <input id="app-image" required value="assets/app0.webp" placeholder="assets/app0.webp"></label>
+<label>Accent colour <input id="app-color" type="color" value="#1550a3"></label>
+<label>Display order <input id="app-order" type="number" min="0" max="999" value="8" required></label>
+<label>Visible <select id="app-enabled"><option value="true">Yes</option><option value="false">No</option></select></label>
+<label class="wide">Description <textarea id="app-desc" maxlength="300"></textarea></label>
+</div>
+<div class="form-actions"><button type="submit">Save application</button><button type="button" class="secondary" id="app-reset">Clear form</button></div>
+</form></section>
+<section class="panel"><h2>Announcements</h2><div id="announcement-list" class="list"></div>
+<form id="announcement-form"><input type="hidden" id="announcement-id">
+<div class="form-grid"><label>Heading<input id="announcement-title" maxlength="120" required></label>
+<label>Published <select id="announcement-enabled"><option value="true">Yes</option><option value="false">No</option></select></label>
+<label class="wide">Message<textarea id="announcement-body" maxlength="1500" required></textarea></label></div>
+<div class="form-actions"><button type="submit">Save announcement</button><button type="button" class="secondary" id="announcement-reset">Clear form</button></div>
+</form></section>
+<section class="panel"><h2>Usage reports</h2><p class="small">Counts represent clicks or taps on this portal, not employee identities, actual sign-ins, or application usage within another website.</p>
+<div class="form-actions"><label>Reporting period <select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label><button id="refresh-report" type="button">Refresh report</button><button id="refresh-status" type="button" class="secondary">Check application status now</button></div>
+<div class="grid"><div><h3>Launches by application</h3><div id="report-apps"></div></div><div><h3>Daily launches</h3><div id="report-days"></div></div></div></section>
+</div>
+</main><script src="/config.js"></script><script>
+(()=>{
+"use strict";
+const api=(window.HASANI_API_BASE||"").replace(/\/$/,"");
+const $=id=>document.getElementById(id);
+let token="",apps=[],announcements=[];
+function info(message){$("notice").textContent=message}
+function show(id){["setup","login","workspace"].forEach(name=>$(name).classList.toggle("hidden",name!==id))}
+function textNode(el,t){el.textContent=String(t??"")}
+function button(label,callback,cls="secondary"){const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.addEventListener("click",callback);return b}
+function row(parent,title,description,actions){
+ const e=document.createElement("div");e.className="item";
+ const strong=document.createElement("strong");textNode(strong,title);e.append(strong);
+ if(description){const small=document.createElement("span");textNode(small,description);e.append(small)}
+ for(const a of actions)e.append(a);parent.append(e);
+}
+async function request(path,options={}){
+ const headers={"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})};
+ const res=await fetch(api+path,{...options,headers:{...headers,...options.headers},cache:"no-store"});
+ let data={};try{data=await res.json()}catch{}
+ if(!res.ok){if(res.status===401){token="";show("login")}throw Error(data.error||"Request failed ("+res.status+")")}
+ return data;
+}
+function resetApp(){["app-id","app-title","app-url","app-desc"].forEach(id=>$(id).value="");$("app-color").value="#1550a3";$("app-image").value="assets/app0.webp";$("app-order").value="8";$("app-enabled").value="true"}
+function resetAnnouncement(){["announcement-id","announcement-title","announcement-body"].forEach(id=>$(id).value="");$("announcement-enabled").value="true"}
+async function refreshApps(){
+ apps=await request("/api/admin/apps");const list=$("app-list");list.replaceChildren();
+ for(const a of apps){
+  row(list,a.title,(a.enabled?"Visible":"Hidden")+" · "+a.url,[
+   button("Edit",()=>{ $("app-id").value=a.id;$("app-title").value=a.title;$("app-url").value=a.url;$("app-desc").value=a.description;$("app-image").value=a.image;$("app-color").value=a.color;$("app-order").value=a.sort_order;$("app-enabled").value=String(a.enabled);$("app-form").scrollIntoView({behavior:"smooth",block:"center"}) }),
+   button("Delete",async()=>{if(!confirm("Delete "+a.title+"? Its launch records will also be deleted."))return;try{await request("/api/admin/apps/"+a.id,{method:"DELETE"});info("Application deleted");refreshApps()}catch(e){info(e.message)}},"danger")
+  ]);
+ }
+}
+async function refreshAnnouncements(){
+ announcements=await request("/api/admin/announcements");const list=$("announcement-list");list.replaceChildren();
+ for(const a of announcements){
+  row(list,a.title,a.enabled?"Published":"Hidden",[
+   button("Edit",()=>{$("announcement-id").value=a.id;$("announcement-title").value=a.title;$("announcement-body").value=a.body;$("announcement-enabled").value=String(a.enabled);$("announcement-form").scrollIntoView({behavior:"smooth",block:"center"})}),
+   button("Delete",async()=>{if(!confirm("Delete announcement "+a.title+"?"))return;try{await request("/api/admin/announcements/"+a.id,{method:"DELETE"});info("Announcement deleted");refreshAnnouncements()}catch(e){info(e.message)}},"danger")
+  ]);
+ }
+}
+function renderTable(target,headers,rows){
+ const place=$(target);place.replaceChildren();const table=document.createElement("table");
+ const head=document.createElement("tr");for(const h of headers){const th=document.createElement("th");textNode(th,h);head.append(th)}table.append(head);
+ for(const r of rows){const tr=document.createElement("tr");for(const c of r){const td=document.createElement("td");textNode(td,c);tr.append(td)}table.append(tr)}place.append(table);
+}
+async function refreshReports(){
+ const r=await request("/api/admin/reports?days="+encodeURIComponent($("days").value));
+ renderTable("report-apps",["Application","Launches"],r.by_app.map(x=>[x.title,x.launches]));
+ renderTable("report-days",["Date (UTC)","Launches"],r.by_day.map(x=>[String(x.day).slice(0,10),x.launches]));
+}
+async function bootstrap(){
+ try{await Promise.all([refreshApps(),refreshAnnouncements(),refreshReports()]);show("workspace");info("Super Admin connected to PostgreSQL-backed API")}
+ catch(e){info(e.message)}
+}
+$("login-form").addEventListener("submit",async e=>{
+ e.preventDefault();try{const r=await request("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("pass").value})});token=r.token;$("pass").value="";await bootstrap()}
+ catch(e){info(e.message)}
+});
+$("logout").addEventListener("click",()=>{token="";show("login");info("Signed out")});
+$("app-reset").addEventListener("click",resetApp);
+$("announcement-reset").addEventListener("click",resetAnnouncement);
+$("app-form").addEventListener("submit",async e=>{
+ e.preventDefault();const id=$("app-id").value;
+ const data={title:$("app-title").value,description:$("app-desc").value,url:$("app-url").value,
+ image:$("app-image").value,color:$("app-color").value,sort_order:Number($("app-order").value),enabled:$("app-enabled").value==="true"};
+ try{await request(id?"/api/admin/apps/"+id:"/api/admin/apps",{method:id?"PUT":"POST",body:JSON.stringify(data)});resetApp();await refreshApps();info("Application saved")}catch(err){info(err.message)}
+});
+$("announcement-form").addEventListener("submit",async e=>{
+ e.preventDefault();const id=$("announcement-id").value;
+ const data={title:$("announcement-title").value,body:$("announcement-body").value,enabled:$("announcement-enabled").value==="true"};
+ try{await request(id?"/api/admin/announcements/"+id:"/api/admin/announcements",{method:id?"PUT":"POST",body:JSON.stringify(data)});resetAnnouncement();await refreshAnnouncements();info("Announcement saved")}catch(err){info(err.message)}
+});
+$("refresh-report").addEventListener("click",()=>refreshReports().catch(e=>info(e.message)));
+$("refresh-status").addEventListener("click",async()=>{try{info("Checking configured apps...");await request("/api/admin/check-now",{method:"POST"});info("Status checks finished")}catch(e){info(e.message)}});
+if(!/^https:\/\/[^/]+/i.test(api)){show("setup");info("Backend is not yet configured.")}else{show("login");info("Secure admin authentication is handled by the API.") }
+})();
+</script></body></html>
