@@ -803,6 +803,130 @@
     .kiosk-toggle[hidden]{display:none!important}
     .kiosk-toggle svg{width:17px;height:17px;display:block}
     @media(max-width:700px){.kiosk-toggle svg{width:13px;height:13px}}
+
+    /* 86-inch 4K/Full-HD presentation display: keep the approved borderless 4x2 grid.
+       Scale with available CSS pixels, not physical diagonal inches. */
+    @media (min-width:1700px) and (min-height:850px){
+      main{
+        width:100%;max-width:none;height:100dvh;min-height:0;
+        padding:0 clamp(22px,1.6vw,72px) clamp(12px,1.25vh,34px);
+        gap:clamp(8px,1.1vh,25px);
+      }
+      header{
+        flex:0 0 clamp(92px,10.5vh,165px);
+        max-height:none;min-height:0;
+      }
+      .brand{
+        width:clamp(350px,24vw,600px);
+        height:100%;
+        padding:clamp(5px,.4vh,12px) clamp(18px,1.2vw,42px) clamp(10px,.8vh,25px);
+        border-radius:0 0 30px 30px;
+      }
+      .clock{
+        top:clamp(8px,.8vh,18px);
+        max-width:none;
+        padding:clamp(10px,1vh,22px) clamp(14px,1vw,30px);
+        font-size:clamp(14px,.78vw,25px);
+        border-radius:16px;
+      }
+      .clock time{font-size:clamp(17px,1.05vw,32px)}
+      .clock .online-counter{font-size:clamp(12px,.72vw,22px);gap:8px}
+      .online-dot{width:9px;height:9px}
+      .workspace-tools{top:clamp(7px,.8vh,20px);gap:clamp(6px,.35vw,12px)}
+      .tool-button{
+        width:clamp(39px,2.35vw,72px);
+        height:clamp(39px,2.35vw,72px);
+        min-width:0;min-height:0;
+        font-size:clamp(16px,.9vw,27px);
+      }
+      .kiosk-toggle svg{width:clamp(18px,1vw,32px);height:clamp(18px,1vw,32px)}
+      .apps{
+        display:grid;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        grid-template-rows:repeat(2,minmax(0,1fr));
+        column-gap:clamp(22px,1.5vw,58px);
+        row-gap:clamp(10px,1.45vh,35px);
+        align-content:stretch;
+        min-height:0;
+      }
+      .apps>.card,.apps>.card:nth-child(n+5){
+        grid-column:auto;grid-row:auto;
+        min-width:0;min-height:0;height:100%;
+        display:flex;flex-direction:column;
+        align-items:center;justify-content:center;
+        gap:clamp(6px,.75vh,16px);
+        padding:clamp(6px,1vh,20px) 0;
+        background:transparent!important;border:0!important;
+        box-shadow:none!important;
+        -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+      }
+      .card .media{
+        display:flex;align-items:center;justify-content:center;
+        flex:0 1 auto;
+        height:clamp(160px,22.5vh,380px);
+        max-height:48%;
+        width:100%;
+        padding:0;
+      }
+      .card .preview-wrap{
+        width:min(100%,640px);
+        max-width:none;
+        height:100%;border:0;background:transparent;box-shadow:none;
+        display:flex;align-items:center;justify-content:center;
+      }
+      .card .preview{
+        width:100%;height:100%;object-fit:contain;
+        padding:0;max-width:none;
+        filter:drop-shadow(0 9px 18px rgba(0,15,42,.3));
+      }
+      .card .content{
+        flex:0 0 auto;min-height:0;
+        width:100%;padding:0 5px;
+        gap:clamp(4px,.45vh,10px);
+        align-items:center;justify-content:center;
+      }
+      .card .symbol{
+        margin:0;
+        width:clamp(36px,4vh,66px);
+        height:clamp(36px,4vh,66px);
+        border-radius:clamp(10px,.7vw,17px);
+      }
+      .card h2{
+        margin:0;min-height:0;
+        font-size:clamp(24px,1.17vw,43px);
+        line-height:1.12;
+        text-align:center;
+      }
+      .card p{
+        margin:0;min-height:0;max-height:none;
+        width:100%;max-width:580px;
+        height:auto;flex:0 0 auto;
+        font-size:clamp(15px,.76vw,27px);
+        line-height:1.26;
+        text-align:center;
+        display:block;
+        text-wrap:balance;
+      }
+      .recent-access{
+        font-size:clamp(12px,.65vw,23px);
+        bottom:clamp(4px,.6vh,13px);
+        left:clamp(4px,.3vw,15px);
+        gap:3px;
+      }
+      .app-state{
+        font-size:clamp(12px,.65vw,23px);
+        bottom:clamp(4px,.6vh,13px);
+        right:clamp(4px,.3vw,15px);
+      }
+      .app-state::before{width:9px;height:9px;margin-right:6px}
+    }
+    @media (min-width:1700px) and (min-height:850px) and (max-height:1050px){
+      .card .media{height:20vh;max-height:43%}
+      .apps>.card,.apps>.card:nth-child(n+5){gap:5px;padding:5px 0}
+      .card .content{gap:3px}
+      .card h2{font-size:clamp(22px,1.16vw,34px)}
+      .card p{font-size:clamp(14px,.74vw,22px)}
+    }
   </style>
 </head>
 <body>
