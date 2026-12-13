@@ -80,7 +80,12 @@ function row(parent,title,description,actions){
 }
 async function request(path,options={}){
  const headers={"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})};
- const res=await fetch(api+path,{...options,headers:{...headers,...options.headers},cache:"no-store"});
+ let res;
+ try {
+  res=await fetch(api+path,{...options,headers:{...headers,...options.headers},cache:"no-store"});
+ }catch(error){
+  throw new Error("Cannot reach Workspace API. Check /api/health, then verify FRONTEND_ORIGIN in the Render API Environment exactly matches this website origin: "+location.origin);
+ }
  let data={};try{data=await res.json()}catch{}
  if(!res.ok){if(res.status===401){token="";show("login")}throw Error(data.error||"Request failed ("+res.status+")")}
  return data;
