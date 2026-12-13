@@ -785,6 +785,17 @@
       .clock .online-counter{gap:3px;margin-top:2px;padding-top:3px;font-size:9px}
       .online-dot{width:5px;height:5px}
     }
+
+    /* A small per-app recent-access counter, separate from availability status. */
+    .recent-access{
+      position:absolute;left:6px;bottom:3px;z-index:3;
+      color:#fff;font-size:10px;font-weight:700;
+      text-shadow:0 2px 5px rgba(0,14,45,.9);
+      pointer-events:none;white-space:nowrap;
+    }
+    @media(max-width:700px){
+      .recent-access{font-size:8px;left:2px;bottom:0}
+    }
   </style>
 </head>
 <body>
@@ -853,7 +864,7 @@
         const link=card.querySelector(".card-hitarea");
         link.addEventListener("click",()=>{
           const id=visibleApps[index][6];
-          if(id&&apiBase)fetch(apiBase+"/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
+          if(id&&apiBase)fetch(apiBase+"/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,session_id:presenceId}),keepalive:true}).catch(()=>{});
         });
         if(window.matchMedia("(hover: hover) and (pointer: fine)").matches){
           let timer;
@@ -871,6 +882,7 @@
         }
       });
       if(lastStatus.length)renderStatus(lastStatus);
+      if(recentActivity.size)renderRecentActivity();
     }
     renderApps(defaultApps);
     document.getElementById("previous-apps").addEventListener("click",()=>{page=Math.max(0,page-1);renderApps(apps);hoverPanel.classList.remove("active")});
@@ -943,6 +955,41 @@
       else leavePresence();
     });
     window.addEventListener("pagehide",leavePresence);
+
+    // Recently opened applications (not a measurement of authenticated users inside external sites).
+    let recentActivity=new Map();
+    function renderRecentActivity(){
+      appRoot.querySelectorAll(".recent-access").forEach(node=>node.remove());
+      for(const [i,card] of [...appRoot.querySelectorAll(".card")].entries()){
+        const id=visibleApps[i]?.[6];
+        if(!id)continue;
+        const count=recentActivity.get(id)??0;
+        const label=document.createElement("span");
+        label.className="recent-access";
+        label.textContent="Opened 5m: "+count;
+        label.title="Distinct browser sessions that launched this application from Hasani Workspace in the last five minutes. This is not the number of users currently logged into the application.";
+        card.append(label);
+      }
+    }
+    async function refreshRecentActivity(){
+      if(!presenceEnabled)return;
+      try{
+        const response=await fetch(apiBase+"/api/app-activity",{cache:"no-store",signal:AbortSignal.timeout(7000)});
+        if(!response.ok)throw Error("Activity endpoint unavailable");
+        const data=await response.json();
+        if(!Array.isArray(data.apps))throw Error("Malformed activity response");
+        recentActivity=new Map(data.apps.map(row=>[row.app_id,Math.max(0,Number(row.recently_opened_sessions)||0)]));
+        renderRecentActivity();
+      }catch{
+        // Do not show stale counts as live metrics.
+        recentActivity=new Map();
+        appRoot.querySelectorAll(".recent-access").forEach(node=>node.remove());
+      }
+    }
+    if(presenceEnabled){
+      refreshRecentActivity();
+      setInterval(refreshRecentActivity,15000);
+    }
 
     // Public aggregate, not individual employee accounts or external app sessions.
     const onlineCounter=document.getElementById("online-counter");
