@@ -907,6 +907,27 @@
     loadPublic();
     setInterval(loadPublic,5*60*1000);
 
+    // Anonymous per-tab presence, counted only while this Workspace page is visible.
+    // No employee identity, IP address or persistent browser identifier is sent.
+    const presenceId=crypto.randomUUID();
+    const presenceURL=apiBase+"/api/presence";
+    const presenceEnabled=/^https:\/\/[^/]+/i.test(apiBase);
+    function pingPresence(){
+      if(!presenceEnabled||document.visibilityState!=="visible")return;
+      fetch(presenceURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:presenceId}),cache:"no-store"}).catch(()=>{});
+    }
+    function leavePresence(){
+      if(!presenceEnabled)return;
+      fetch(presenceURL+"/"+encodeURIComponent(presenceId),{method:"DELETE",keepalive:true}).catch(()=>{});
+    }
+    pingPresence();
+    setInterval(pingPresence,25000);
+    document.addEventListener("visibilitychange",()=>{
+      if(document.visibilityState==="visible")pingPresence();
+      else leavePresence();
+    });
+    window.addEventListener("pagehide",leavePresence);
+
     let installPrompt=null;
     const installButton=document.getElementById("install-app");
     window.addEventListener("beforeinstallprompt",event=>{
