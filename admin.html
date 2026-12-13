@@ -143,8 +143,10 @@ async function refreshAppActivity(){
  if(!token)return;
  try{
   const r=await request("/api/app-activity");
-  const byId=new Map(r.apps.map(x=>[x.app_id,x.recently_opened_sessions]));
-  renderTable("recent-app-activity",["Application","Opened (5 min)"],apps.filter(x=>x.enabled).map(x=>[x.title,byId.get(x.id)||0]));
+  const byId=new Map(r.apps.map(x=>[x.app_id,x]));
+  const myt=new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true});
+  const lastMYT=value=>value&&!Number.isNaN(new Date(value).getTime())?myt.format(new Date(value))+" MYT":"Never";
+  renderTable("recent-app-activity",["Application","Opened (5 min)","Last access (MYT)"],apps.filter(x=>x.enabled).map(x=>[x.title,byId.get(x.id)?.recently_opened_sessions||0,lastMYT(byId.get(x.id)?.last_access_at)]));
   $("recent-app-updated").textContent="Updated "+new Date(r.updated_at).toLocaleTimeString()+" · Automatic refresh every 15 seconds";
  }catch(e){$("recent-app-updated").textContent="Recent access data unavailable: "+e.message}
 }
