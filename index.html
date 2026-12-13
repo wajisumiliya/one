@@ -1135,6 +1135,83 @@
       }
       .card .recent-access span{white-space:normal}
     }
+
+    /* Enhanced premium gold-and-blue celebration, fully behind content. */
+    .celebration-layer{
+      isolation:isolate;opacity:.98;
+      background:radial-gradient(ellipse at 50% 105%,rgba(250,191,67,.10),transparent 48%);
+    }
+    .celebration-glow{
+      opacity:.6;
+      background:
+        radial-gradient(ellipse at 6% 12%,rgba(255,207,99,.35),transparent 30%),
+        radial-gradient(ellipse at 94% 14%,rgba(255,203,90,.31),transparent 29%),
+        radial-gradient(ellipse at 50% 104%,rgba(255,193,83,.36),transparent 43%);
+      animation-duration:32s;
+    }
+    .celebration-aurora{
+      position:absolute;width:48%;height:49%;bottom:-18%;
+      pointer-events:none;filter:blur(clamp(15px,2vw,50px));opacity:.42;
+      background:radial-gradient(ellipse at center,rgba(253,192,65,.34),rgba(250,215,139,.11) 42%,transparent 70%);
+      animation:celebrationAurora 27s ease-in-out infinite alternate;
+    }
+    .aurora-left{left:-9%}
+    .aurora-right{right:-9%;animation-delay:-13s}
+    .celebration-burst{
+      width:clamp(120px,21vw,490px);
+      filter:drop-shadow(0 0 22px rgba(255,204,90,.75));
+      animation-duration:25s;
+    }
+    .burst-left{left:1%;top:6%}
+    .burst-right{right:1%;top:4%;animation-delay:-12.5s}
+    .celebration-particles i{
+      border-radius:1.5px;
+      background:linear-gradient(130deg,#fff5c9,#f2b73e 55%,#ffe4a0);
+      box-shadow:0 0 6px rgba(255,203,74,.28);
+      animation-timing-function:linear;
+    }
+    .celebration-particles i:nth-child(4n){border-radius:50%;height:var(--sz);background:#ffe9aa;box-shadow:0 0 12px #ffdb77aa}
+    .celebration-particles i:nth-child(6n){background:linear-gradient(130deg,#d2eaff,#72addc 55%,#e7f4ff)}
+    .celebration-stars{
+      position:absolute;inset:0;opacity:.55;pointer-events:none;
+      background-image:
+        radial-gradient(circle,#ffe5a5 0 1.4px,transparent 2.5px),
+        radial-gradient(circle,#ffdb89 0 1px,transparent 2px),
+        radial-gradient(circle,#fff8e1 0 1.1px,transparent 2.1px);
+      background-size:23vw 27vh,31vw 35vh,37vw 42vh;
+      background-position:4vw 7vh,12vw 23vh,30vw 12vh;
+      animation:celebrationTwinkle 17s ease-in-out infinite alternate;
+    }
+    .celebration-ribbon{
+      bottom:-8%;height:23%;opacity:.66;
+      border-top:3px solid rgba(255,213,103,.85);
+      box-shadow:0 -9px 37px rgba(255,206,94,.31),0 -3px 12px rgba(255,220,125,.42);
+      animation-duration:30s;
+    }
+    .celebration-balloons{
+      opacity:.42;
+      animation-duration:31s;
+    }
+    @keyframes celebrationAurora{
+      0%{transform:translateX(-6%) translateY(0) scale(.94);opacity:.25}
+      100%{transform:translateX(9%) translateY(-9%) scale(1.16);opacity:.51}
+    }
+    @keyframes celebrationTwinkle{
+      0%{opacity:.23;transform:translateY(0)}
+      50%{opacity:.72}
+      100%{opacity:.33;transform:translateY(8px)}
+    }
+    @media(max-width:899px),(max-aspect-ratio:5/6){
+      .celebration-burst{animation:none;opacity:0}
+      .celebration-stars{opacity:.28}
+      .celebration-aurora{opacity:.22}
+      .celebration-balloons{opacity:.18}
+      .celebration-ribbon{opacity:.29}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .celebration-aurora,.celebration-stars{animation:none!important}
+      .celebration-particles,.celebration-burst{display:none!important}
+    }
   </style>
 </head>
 <body>
@@ -1142,6 +1219,9 @@
   <main>
     <div class="celebration-layer" aria-hidden="true">
       <div class="celebration-glow"></div>
+      <div class="celebration-aurora aurora-left"></div>
+      <div class="celebration-aurora aurora-right"></div>
+      <div class="celebration-stars" aria-hidden="true"></div>
       <div class="celebration-burst burst-left"></div>
       <div class="celebration-burst burst-right"></div>
       <div class="celebration-balloons balloons-left"><i></i><i></i></div>
@@ -1405,12 +1485,12 @@
     const particlesRoot=document.getElementById("celebration-particles");
     if(particlesRoot && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
       const fragment=document.createDocumentFragment();
-      for(let i=0;i<22;i++){
+      for(let i=0;i<(window.matchMedia("(max-width:899px)").matches?18:46);i++){
         const p=document.createElement("i");
         p.style.setProperty("--x",((i*47+13)%99)+"%");
-        p.style.setProperty("--sz",(2+(i%3))+"px");
-        p.style.setProperty("--dur",(24+(i%9)*3)+"s");
-        p.style.setProperty("--delay",(-i*2.4)+"s");
+        p.style.setProperty("--sz",(2+(i%4))+"px");
+        p.style.setProperty("--dur",(27+(i%12)*2.7)+"s");
+        p.style.setProperty("--delay",(-i*2.8)+"s");
         p.style.setProperty("--drift",(((i*17)%65)-32)+"px");
         fragment.append(p);
       }
