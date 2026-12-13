@@ -1,0 +1,25 @@
+{
+  "name": "Hasani Digital Workspace",
+  "short_name": "Hasani One",
+  "description": "Hasani company application portal",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08285d",
+  "theme_color": "#08285d",
+  "icons": [
+    {
+      "src": "assets/logo.webp",
+      "sizes": "any",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
