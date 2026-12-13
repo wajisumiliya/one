@@ -40,7 +40,18 @@ const defaults = [
  ["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://hbfleet.pages.dev/","#008c42","assets/app6.webp"],
  ["Hasani Books Payroll","Manage employee attendance, payroll and payslips.","https://hasanihub.onrender.com/","#2463c6","assets/app7.webp"]
 ];
-function validUrl(url){try {const u=new URL(url);return allowed.has(u.protocol) && !!u.hostname && !u.username && !u.password && url.length<500} catch {return false}}
+const appHosts=(process.env.APP_ALLOWED_HOSTS||"pages.dev,onrender.com").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+function safeAppHost(host) {
+ const h=String(host).toLowerCase();
+ return appHosts.some(allowed=>h===allowed||h.endsWith("."+allowed));
+}
+function validUrl(url){
+ try {
+  if(typeof url!=="string"||url.length>500)return false;
+  const u=new URL(url);
+  return allowed.has(u.protocol)&&safeAppHost(u.hostname)&&!u.username&&!u.password&&u.port==="";
+ }catch{return false}
+}
 function validImage(v){return typeof v==="string" && /^assets\/[a-zA-Z0-9._-]+\.(?:webp|png|jpg|jpeg|svg)$/.test(v)}
 function equalPassword(input) {
  if(typeof input!=="string"||input.length>512) return false;
@@ -147,7 +158,7 @@ app.delete("/api/admin/announcements/:id",admin,async(req,res,next)=>{try{
  if(!r.rowCount)return res.status(404).json({error:"Not found"});res.json({deleted:true});
 }catch(e){next(e)}});
 app.get("/api/admin/reports",admin,async(req,res,next)=>{try{
- const days=Math.max(1,Math.min(90,Number(req.query.days)||30));
+ const days=Math.max(1,Math.min(90,Math.floor(Number(req.query.days)||30)));
  const [byApp,byDay]=await Promise.all([
  pool.query("SELECT a.id,a.title,count(l.id)::int AS launches FROM apps a LEFT JOIN launches l ON a.id=l.app_id AND l.created_at >= now()-($1::int * interval '1 day') GROUP BY a.id,a.title ORDER BY launches DESC,a.title",[days]),
  pool.query("SELECT date_trunc('day',created_at)::date AS day,count(*)::int AS launches FROM launches WHERE created_at >= now()-($1::int * interval '1 day') GROUP BY 1 ORDER BY 1",[days])
@@ -166,7 +177,7 @@ async function checkOne(a){
  for(let hops=0;hops<3;hops++){
   // Only inspect configured external HTTPS app domains; no private targets or credentials.
   const host=u.hostname.toLowerCase();
-  if(u.protocol!=="https:"||host==="localhost"||host.endsWith(".local")||host.endsWith(".internal")||/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host))break;
+  if(!safeAppHost(host)||u.protocol!=="https:"||u.port)break;
   try{
    const r=await fetch(u,{method:"GET",redirect:"manual",signal:AbortSignal.timeout(7000),headers:{"User-Agent":"HasaniWorkspaceStatus/1.0"}});
    statusCode=r.status;
