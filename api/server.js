@@ -76,6 +76,8 @@ async function init(){
  created_at timestamptz NOT NULL DEFAULT now()
  );
  CREATE INDEX IF NOT EXISTS idx_launches_date ON launches(created_at);
+ ALTER TABLE launches ADD COLUMN IF NOT EXISTS session_id uuid;
+ CREATE INDEX IF NOT EXISTS idx_launches_recent_app ON launches(app_id,created_at);
  CREATE TABLE IF NOT EXISTS portal_presence(
  session_id uuid PRIMARY KEY,
  last_seen timestamptz NOT NULL DEFAULT now()
@@ -140,9 +142,24 @@ app.get("/api/admin/online",admin,async(req,res,next)=>{try{
  const r=await pool.query("SELECT count(*)::int AS active_sessions FROM portal_presence WHERE last_seen > now() - ($1::int * interval '1 second')",[PRESENCE_SECONDS]);
  res.json({active_sessions:r.rows[0].active_sessions,window_seconds:PRESENCE_SECONDS,measured_at:new Date().toISOString(),scope:"Hasani Workspace browser tabs, not logged-in users or activity inside external apps"});
 }catch(e){next(e)}});
+// A recent launch is an observation, not proof that the user remains logged in to the external app.
+const RECENT_ACCESS_MINUTES=5;
+app.get("/api/app-activity",async(req,res,next)=>{try{
+ const q=await pool.query(`SELECT a.id AS app_id,
+ count(DISTINCT l.session_id)::int AS recently_opened_sessions
+ FROM apps a LEFT JOIN launches l ON l.app_id=a.id
+ AND l.session_id IS NOT NULL
+ AND l.created_at > now() - ($1::int * interval '1 minute')
+ WHERE a.enabled=true GROUP BY a.id`,[RECENT_ACCESS_MINUTES]);
+ res.json({window_minutes:RECENT_ACCESS_MINUTES,apps:q.rows,updated_at:new Date().toISOString(),
+ note:"Counts browser sessions that launched an application from this portal within the last 5 minutes. Not verified users currently online inside those applications."});
+}catch(e){next(e)}});
 app.post("/api/launch",async(req,res,next)=>{try{
  if(!/^[0-9a-f-]{36}$/i.test(String(req.body?.id||"")))return res.status(400).json({error:"Invalid app"});
- const q=await pool.query("INSERT INTO launches(app_id) SELECT id FROM apps WHERE id=$1 AND enabled=true RETURNING id",[req.body.id]);
+ const sid=req.body?.session_id;
+ if(sid!==undefined && (typeof sid!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sid)))
+   return res.status(400).json({error:"Invalid session"});
+ const q=await pool.query("INSERT INTO launches(app_id,session_id) SELECT id,$2::uuid FROM apps WHERE id=$1 AND enabled=true RETURNING id",[req.body.id,sid||null]);
  if(!q.rowCount)return res.status(404).json({error:"Application not found"});
  res.status(202).json({recorded:true});
 }catch(e){next(e)}});
