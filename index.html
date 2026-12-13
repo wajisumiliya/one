@@ -796,6 +796,8 @@
     @media(max-width:700px){
       .recent-access{font-size:8px;left:2px;bottom:0}
     }
+    .recent-access{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.16}
+    @media(max-width:700px){.recent-access{gap:1px;max-width:67%}.recent-access span{white-space:nowrap}}
   </style>
 </head>
 <body>
@@ -958,16 +960,26 @@
     window.addEventListener("pagehide",leavePresence);
 
     // Recently opened applications (not a measurement of authenticated users inside external sites).
+    const mytDateTime=new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true});
+    function formatMYT(value){
+      if(!value)return "Never";
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?"Unknown":mytDateTime.format(date)+" MYT";
+    }
     function renderRecentActivity(){
       appRoot.querySelectorAll(".recent-access").forEach(node=>node.remove());
       for(const [i,card] of [...appRoot.querySelectorAll(".card")].entries()){
         const id=visibleApps[i]?.[6];
         if(!id)continue;
-        const count=recentActivity.get(id)??0;
+        const activity=recentActivity.get(id)||{};
         const label=document.createElement("span");
         label.className="recent-access";
-        label.textContent="Online Users: "+count;
-        label.title="Distinct browser sessions that launched this application from Hasani Workspace in the last five minutes. This is not the number of users currently logged into the application.";
+        const countLine=document.createElement("span");
+        countLine.textContent="Opened 5m: "+(activity.count??0);
+        const lastLine=document.createElement("span");
+        lastLine.textContent="Last access: "+formatMYT(activity.lastAccess);
+        label.append(countLine,lastLine);
+        label.title="Last access is the latest recorded portal click, not a confirmed sign-in to the application.";
         card.append(label);
       }
     }
@@ -978,7 +990,7 @@
         if(!response.ok)throw Error("Activity endpoint unavailable");
         const data=await response.json();
         if(!Array.isArray(data.apps))throw Error("Malformed activity response");
-        recentActivity=new Map(data.apps.map(row=>[row.app_id,Math.max(0,Number(row.recently_opened_sessions)||0)]));
+        recentActivity=new Map(data.apps.map(row=>[row.app_id,{count:Math.max(0,Number(row.recently_opened_sessions)||0),lastAccess:row.last_access_at||null}]));
         renderRecentActivity();
       }catch{
         // Do not show stale counts as live metrics.
