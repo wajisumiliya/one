@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hasani One">
   <meta name="theme-color" content="#0b2e63">
   <title>Hasani Digital Workspace v3.1</title>
   <style>
@@ -743,6 +746,29 @@
       .brand,.clock,.apps>.card{animation:none!important;opacity:1!important}
       .apps>.card,.card .preview{transition:none!important}
     }
+
+    /* Operational tools, shown only when the related feature is available */
+    .workspace-tools{position:absolute;left:0;top:8px;display:flex;gap:6px}
+    .tool-button{font-size:15px;background:rgba(6,36,84,.85);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;min-height:36px;min-width:38px;cursor:pointer;padding:5px 7px}
+    .tool-button:hover{background:#0c458e}
+    .tool-button[hidden]{display:none}
+    .app-state{position:absolute;bottom:3px;right:6px;font-size:10px;color:#fff;font-weight:700;text-shadow:0 1px 4px #001633;pointer-events:none}
+    .app-state::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#eabf53;margin-right:4px}
+    .app-state.online::before{background:#42e89a}
+    .app-state.offline::before{background:#ff7070}
+    dialog{position:fixed;max-width:min(550px,90vw);max-height:80dvh;overflow:auto;background:#092d66;color:#fff;border:1px solid #8badd3;border-radius:16px;box-shadow:0 25px 60px #001c4f99;padding:20px;z-index:1200}
+    dialog::backdrop{background:rgba(1,12,36,.63)}
+    dialog h2{color:#fff;font-size:23px;margin:0 0 18px}
+    dialog h3{margin:12px 0 6px;font-size:17px}
+    dialog p{font-size:14px;line-height:1.45;margin:0 0 13px}
+    dialog article{border-bottom:1px solid #ffffff26;padding-bottom:8px}
+    .dialog-close{float:right;cursor:pointer;border:none;background:transparent;color:#fff;font-size:25px}
+    @media(max-width:700px){
+      .workspace-tools{top:4px;gap:3px}
+      .tool-button{font-size:11px;min-height:24px;min-width:24px;padding:2px 4px}
+      .app-state{font-size:8px;bottom:0;right:0}
+      .app-state::before{width:4px;height:4px}
+    }
   </style>
 </head>
 <body>
@@ -751,19 +777,22 @@
     <header>
       <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div>
       <div class="clock"><span id="date"></span><time id="time"></time></div>
+      <div class="workspace-tools"><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button></div>
     </header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
     <div class="hover-preview" id="hover-preview" aria-hidden="true"><div class="hover-top"><span id="hover-title"></span><span class="hover-tag">LOGIN SCREEN PREVIEW</span></div><img id="hover-image" alt=""></div>
 
+    <dialog id="announcement-dialog" aria-label="Company announcements"><form method="dialog"><button class="dialog-close" aria-label="Close announcements">×</button></form><h2>Company announcements</h2><div id="announcement-content"></div></dialog>
     <svg class="wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 12 Q360 65 720 26 T1440 12 V50H0Z" fill="#08285d"/>
       <path d="M0 12 Q360 65 720 26 T1440 12" stroke="#ffca00" stroke-width="5" fill="none"/>
     </svg>
   </main>
 
+  <script src="/config.js"></script>
   <script>
-    const apps = [
+    let apps = [
       ["PO Tracker","Monitor and manage purchase orders efficiently.","https://hasani-po-tracker.pages.dev/","#0749d6","M6 4h12v17H6z M9 3h6v4H9z M9 11h6 M9 15h6 M9 18h4"],
       ["School Purchase","Manage school purchasing and supplies.","https://hasani-school-purchase.pages.dev/","#e99a00","M2 9l10-5 10 5-10 5z M6 12v5l6 3 6-3v-5 M22 9v8"],
       ["Quotation","Create, track and manage customer quotations.","https://hbquo.pages.dev/","#008b9c","M5 3h9l5 5v13H5z M14 3v6h5 M8 12h8 M8 16h8"],
@@ -774,54 +803,113 @@
       ["Hasani Books Payroll","Manage employee attendance, payroll and payslips.","https://hasanihub.onrender.com/","#2463c6","M3 7h18v14H3z M7 7V4h10v3 M7 12h4 M7 16h3 M15 12h3 M15 16h3"]
     ];
 
-    document.querySelector("#apps").innerHTML = apps.map(([name, desc, url, accent, path], i) => `
-      <article class="card" style="--accent:${accent};--order:${i}">
-        <div class="media">
-          <div class="preview-wrap">
-            <img class="preview" src="assets/app${i}.webp" onerror="if(${i}===7){this.onerror=null;this.src='assets/app7.svg'}" alt="${name} login screen" loading="lazy">
-          </div>
-        </div>
-        <div class="content">
-          <div class="symbol">
-            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="${path}"/>
-            </svg>
-          </div>
-          <h2>${name}</h2>
-          <p>${desc}</p>
-        </div>
-        <a class="card-hitarea" href="${url}" aria-label="Open ${name} login page"></a>
-      </article>
-    `).join("");
 
+    // Public data may come from a separately deployed backend. Static defaults remain usable offline.
+    const defaultApps=apps.slice();
+    const apiBase=String(window.HASANI_API_BASE||"").replace(/\\/$/,"");
+    const originalPaths=apps.map(item=>item[4]);
+    const hoverPanel=document.getElementById("hover-preview");
+    const hoverImage=document.getElementById("hover-image");
+    const hoverTitle=document.getElementById("hover-title");
+    const appRoot=document.querySelector("#apps");
+    const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const safeURL=v=>{try{const u=new URL(v);return u.protocol==="https:"?u.href:"#"}catch{return "#"}};
+    const safeImage=v=>/^assets\\/[a-zA-Z0-9._-]+\\.(webp|png|jpg|jpeg|svg)$/.test(String(v))?v:"assets/app0.webp";
+    function appIcon(index){return originalPaths[index]||"M4 4h16v16H4z M8 9h8 M8 13h8"}
+    function renderApps(records){
+      apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(i),a.image,a.id]);
+      appRoot.innerHTML=apps.map(([name,desc,url,accent,path,image,id],i)=>`
+        <article class="card" style="--accent:${esc(/^#[0-9a-f]{6}$/i.test(accent)?accent:"#1550a3")};--order:${i}">
+          <div class="media"><div class="preview-wrap">
+            <img class="preview" src="${esc(safeImage(image||"assets/app"+i+".webp"))}" alt="${esc(name)} login screen" loading="lazy">
+          </div></div>
+          <div class="content"><div class="symbol"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="${esc(path)}"/></svg></div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>
+          <a class="card-hitarea" href="${esc(safeURL(url))}" aria-label="Open ${esc(name)} login page"></a>
+        </article>`).join("");
+      appRoot.querySelectorAll(".card").forEach((card,index)=>{
+        const link=card.querySelector(".card-hitarea");
+        link.addEventListener("click",()=>{
+          const id=apps[index][6];
+          if(id&&apiBase)fetch(apiBase+"/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
+        });
+        if(window.matchMedia("(hover: hover) and (pointer: fine)").matches){
+          let timer;
+          card.addEventListener("mouseenter",()=>{
+            clearTimeout(timer);
+            timer=setTimeout(()=>{
+              hoverTitle.textContent=apps[index][0];
+              const thumbnail=card.querySelector(".preview");
+              hoverImage.src=thumbnail.currentSrc||thumbnail.src;
+              hoverImage.alt=apps[index][0]+" login screen preview";
+              hoverPanel.classList.add("active");
+            },240);
+          });
+          card.addEventListener("mouseleave",()=>{clearTimeout(timer);hoverPanel.classList.remove("active")});
+        }
+      });
+    }
+    renderApps(defaultApps);
+    document.addEventListener("keydown",event=>{if(event.key==="Escape")hoverPanel.classList.remove("active")});
+    window.addEventListener("blur",()=>hoverPanel.classList.remove("active"));
+    const announcementsButton=document.getElementById("announcement-open");
+    const announcementsDialog=document.getElementById("announcement-dialog");
+    announcementsButton.addEventListener("click",()=>announcementsDialog.showModal());
+    function renderAnnouncements(items){
+      const list=document.getElementById("announcement-content");
+      list.replaceChildren();
+      for(const a of items){
+        const article=document.createElement("article");
+        const title=document.createElement("h3");title.textContent=a.title;
+        const body=document.createElement("p");body.textContent=a.body;
+        article.append(title,body);list.append(article);
+      }
+      announcementsButton.hidden=items.length===0;
+      document.getElementById("announcement-count").textContent=items.length?" "+items.length:"";
+    }
+    function renderStatus(status){
+      const checks=new Map(status.map(s=>[s.app_id,s]));
+      for(const [index,card] of [...appRoot.querySelectorAll(".card")].entries()){
+        const id=apps[index][6],check=checks.get(id);
+        if(!id||!check)continue;
+        const label=document.createElement("span");
+        const fresh=Date.now()-Date.parse(check.checked_at)<20*60*1000;
+        label.className="app-state "+(fresh?check.state:"unknown");
+        label.textContent=fresh?(check.state==="online"?"Online":"Unavailable"):"Status unknown";
+        label.title="Last checked "+new Date(check.checked_at).toLocaleString();
+        card.append(label);
+      }
+    }
+    async function loadPublic(){
+      if(!/^https:\\/\\/[^/]+/i.test(apiBase))return;
+      try{
+        const response=await fetch(apiBase+"/api/public",{cache:"no-store",signal:AbortSignal.timeout(9000)});
+        if(!response.ok)throw Error("Not ready");
+        const data=await response.json();
+        if(Array.isArray(data.apps)&&data.apps.length){
+          renderApps(data.apps);
+          if(Array.isArray(data.status))renderStatus(data.status);
+        }
+        if(Array.isArray(data.announcements))renderAnnouncements(data.announcements);
+      }catch(error){console.info("Workspace API unavailable; static application links remain available.")}
+    }
+    loadPublic();
+    setInterval(loadPublic,5*60*1000);
 
-    // Preview the actual supplied screenshot when hovering over any app card.
-    // Only a screenshot is shown; the live login page opens through Launch.
-    const hoverPanel = document.getElementById("hover-preview");
-    const hoverImage = document.getElementById("hover-image");
-    const hoverTitle = document.getElementById("hover-title");
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      document.querySelectorAll("#apps .card").forEach((card, index) => {
-        let timer;
-        card.addEventListener("mouseenter", () => {
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            hoverTitle.textContent = apps[index][0];
-            const thumbnail = card.querySelector(".preview");
-            hoverImage.src = thumbnail.currentSrc || thumbnail.src;
-            hoverImage.alt = apps[index][0] + " login screen preview";
-            hoverPanel.classList.add("active");
-          }, 240);
-        });
-        card.addEventListener("mouseleave", () => {
-          clearTimeout(timer);
-          hoverPanel.classList.remove("active");
-        });
-      });
-      document.addEventListener("keydown", event => {
-        if (event.key === "Escape") hoverPanel.classList.remove("active");
-      });
-      window.addEventListener("blur", () => hoverPanel.classList.remove("active"));
+    let installPrompt=null;
+    const installButton=document.getElementById("install-app");
+    window.addEventListener("beforeinstallprompt",event=>{
+      event.preventDefault();installPrompt=event;installButton.hidden=false;
+    });
+    installButton.addEventListener("click",async()=>{
+      if(!installPrompt)return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt=null;installButton.hidden=true;
+    });
+    window.addEventListener("appinstalled",()=>{installPrompt=null;installButton.hidden=true});
+    if("serviceWorker" in navigator&&location.protocol==="https:"){
+      window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(console.warn));
     }
 
     function tick(){
