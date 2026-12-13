@@ -76,6 +76,11 @@ async function init(){
  created_at timestamptz NOT NULL DEFAULT now()
  );
  CREATE INDEX IF NOT EXISTS idx_launches_date ON launches(created_at);
+ CREATE TABLE IF NOT EXISTS portal_presence(
+ session_id uuid PRIMARY KEY,
+ last_seen timestamptz NOT NULL DEFAULT now()
+ );
+ CREATE INDEX IF NOT EXISTS idx_portal_presence_last_seen ON portal_presence(last_seen);
  CREATE TABLE IF NOT EXISTS app_checks(
  app_id uuid PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
  state varchar(16) NOT NULL, status_code integer, checked_at timestamptz NOT NULL DEFAULT now()
@@ -109,6 +114,26 @@ app.get("/api/public",async(req,res,next)=>{try{
   pool.query("SELECT app_id,state,status_code,checked_at FROM app_checks")
  ]);
  res.json({apps:a.rows,announcements:n.rows,status:c.rows,updated_at:new Date().toISOString()});
+}catch(e){next(e)}});
+// Anonymous, short-lived browser-tab presence; does not collect identities or IPs.
+const PRESENCE_SECONDS=65;
+app.post("/api/presence",async(req,res,next)=>{try{
+ const id=req.body?.session_id;
+ if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+   return res.status(400).json({error:"Invalid session"});
+ await pool.query("INSERT INTO portal_presence(session_id,last_seen) VALUES ($1,now()) ON CONFLICT(session_id) DO UPDATE SET last_seen=now()",[id]);
+ res.status(204).end();
+}catch(e){next(e)}});
+app.delete("/api/presence/:id",async(req,res,next)=>{try{
+ const id=req.params.id;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+   return res.status(400).json({error:"Invalid session"});
+ await pool.query("DELETE FROM portal_presence WHERE session_id=$1",[id]);
+ res.status(204).end();
+}catch(e){next(e)}});
+app.get("/api/admin/online",admin,async(req,res,next)=>{try{
+ const r=await pool.query("SELECT count(*)::int AS active_sessions FROM portal_presence WHERE last_seen > now() - ($1::int * interval '1 second')",[PRESENCE_SECONDS]);
+ res.json({active_sessions:r.rows[0].active_sessions,window_seconds:PRESENCE_SECONDS,measured_at:new Date().toISOString(),scope:"Hasani Workspace browser tabs, not logged-in users or activity inside external apps"});
 }catch(e){next(e)}});
 app.post("/api/launch",async(req,res,next)=>{try{
  if(!/^[0-9a-f-]{36}$/i.test(String(req.body?.id||"")))return res.status(400).json({error:"Invalid app"});
@@ -213,3 +238,4 @@ await init();
 app.listen(PORT,"0.0.0.0",()=>console.log("Workspace API listening on "+PORT));
 setTimeout(()=>monitor().catch(console.error),3000);
 setInterval(()=>monitor().catch(console.error),5*60*1000);
+setInterval(()=>pool.query("DELETE FROM portal_presence WHERE last_seen < now() - interval '1 day'").catch(console.error),60*60*1000);
