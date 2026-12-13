@@ -1,0 +1,198 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import jwt from "jsonwebtoken";
+import pg from "pg";
+import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
+
+const { Pool } = pg;
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const ORIGINS = (process.env.FRONTEND_ORIGIN || "").split(",").map(s=>s.trim()).filter(Boolean);
+const SECRET = process.env.JWT_SECRET;
+const PASSWORD = process.env.ADMIN_PASSWORD;
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!SECRET || SECRET.length < 32 || !PASSWORD || PASSWORD.length < 12 || !DATABASE_URL) {
+  console.error("Missing DATABASE_URL, strong ADMIN_PASSWORD (12+ chars), or JWT_SECRET (32+ chars).");
+  process.exit(1);
+}
+const pool = new Pool({connectionString:DATABASE_URL,ssl:process.env.PG_SSL === "false" ? false : {rejectUnauthorized:process.env.PG_SSL_REJECT_UNAUTHORIZED !== "false"}});
+app.disable("x-powered-by");
+app.set("trust proxy",1);
+app.use(helmet());
+app.use(cors({origin(origin,callback) {
+  if (!origin || ORIGINS.includes(origin)) return callback(null,true);
+  return callback(new Error("Origin not permitted"));
+}}));
+app.use(express.json({limit:"20kb"}));
+app.use("/api", rateLimit({windowMs:60_000,limit:120,standardHeaders:"draft-7",legacyHeaders:false}));
+app.use("/api/admin/login",rateLimit({windowMs:15*60_000,limit:8,standardHeaders:"draft-7",legacyHeaders:false}));
+app.use((req,res,next)=>{res.set("Cache-Control","no-store");next()});
+const allowed = new Set(["https:"]);
+const defaults = [
+ ["PO Tracker","Monitor and manage purchase orders efficiently.","https://hasani-po-tracker.pages.dev/","#0749d6","assets/app0.webp"],
+ ["School Purchase","Manage school purchasing and supplies.","https://hasani-school-purchase.pages.dev/","#e99a00","assets/app1.webp"],
+ ["Quotation","Create, track and manage customer quotations.","https://hbquo.pages.dev/","#008b9c","assets/app2.webp"],
+ ["Order System","Process customer orders and track fulfilment.","https://hasani-orders.pages.dev/","#d51c2c","assets/app3.webp"],
+ ["Uniform Tracker","Manage uniform stock, sizes and branch inventory.","https://hbuni.pages.dev/","#9220c8","assets/app4.webp"],
+ ["Company Asset System","Track and manage company assets and equipment.","https://hbasets.pages.dev/","#552ad5","assets/app5.webp"],
+ ["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://hbfleet.pages.dev/","#008c42","assets/app6.webp"],
+ ["Hasani Books Payroll","Manage employee attendance, payroll and payslips.","https://hasanihub.onrender.com/","#2463c6","assets/app7.webp"]
+];
+function validUrl(url){try {const u=new URL(url);return allowed.has(u.protocol) && !!u.hostname && !u.username && !u.password && url.length<500} catch {return false}}
+function validImage(v){return typeof v==="string" && /^assets\/[a-zA-Z0-9._-]+\.(?:webp|png|jpg|jpeg|svg)$/.test(v)}
+function equalPassword(input) {
+ if(typeof input!=="string"||input.length>512) return false;
+ const left=createHash("sha256").update(input).digest();
+ const right=createHash("sha256").update(PASSWORD).digest();
+ return timingSafeEqual(left,right);
+}
+async function init(){
+ await pool.query(`CREATE TABLE IF NOT EXISTS apps (
+ id uuid PRIMARY KEY, title varchar(100) NOT NULL, description varchar(300) NOT NULL DEFAULT '',
+ url varchar(500) NOT NULL, color varchar(16) NOT NULL DEFAULT '#1550a3',
+ image varchar(150) NOT NULL, sort_order integer NOT NULL DEFAULT 0,
+ enabled boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now()
+ );
+ CREATE TABLE IF NOT EXISTS announcements(
+ id uuid PRIMARY KEY, title varchar(120) NOT NULL, body varchar(1500) NOT NULL,
+ enabled boolean NOT NULL DEFAULT true,
+ created_at timestamptz NOT NULL DEFAULT now()
+ );
+ CREATE TABLE IF NOT EXISTS launches(
+ id bigserial PRIMARY KEY, app_id uuid NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+ created_at timestamptz NOT NULL DEFAULT now()
+ );
+ CREATE INDEX IF NOT EXISTS idx_launches_date ON launches(created_at);
+ CREATE TABLE IF NOT EXISTS app_checks(
+ app_id uuid PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
+ state varchar(16) NOT NULL, status_code integer, checked_at timestamptz NOT NULL DEFAULT now()
+ );`);
+ for(let i=0;i<defaults.length;i++){
+  const [title,description,url,color,image]=defaults[i];
+  const id=`00000000-0000-4000-8000-${String(i+1).padStart(12,"0")}`;
+  await pool.query("INSERT INTO apps(id,title,description,url,color,image,sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING",
+   [id,title,description,url,color,image,i]);
+ }
+}
+function admin(req,res,next) {
+ const h=req.headers.authorization||"";
+ if(!h.startsWith("Bearer ")) return res.status(401).json({error:"Login required"});
+ try{const decoded=jwt.verify(h.slice(7),SECRET,{algorithms:["HS256"],issuer:"hasani-workspace"});if(decoded.role!=="admin")throw Error();next()}
+ catch {res.status(401).json({error:"Session expired or invalid"})}
+}
+function sanitizeApp(v){
+ if(!v||typeof v.title!=="string"||!v.title.trim()||v.title.length>100||
+ typeof v.description!=="string"||v.description.length>300||
+ !validUrl(v.url)||typeof v.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(v.color)||
+ !validImage(v.image)||!Number.isInteger(v.sort_order)||v.sort_order<0||v.sort_order>999||
+ typeof v.enabled!=="boolean")return null;
+ return {title:v.title.trim(),description:v.description.trim(),url:v.url,color:v.color,image:v.image,sort_order:v.sort_order,enabled:v.enabled};
+}
+app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true})}catch{res.status(503).json({ok:false})}});
+app.get("/api/public",async(req,res,next)=>{try{
+ const [a,n,c]=await Promise.all([
+  pool.query("SELECT id,title,description,url,color,image,sort_order,enabled FROM apps WHERE enabled=true ORDER BY sort_order,title"),
+  pool.query("SELECT id,title,body,created_at FROM announcements WHERE enabled=true ORDER BY created_at DESC LIMIT 5"),
+  pool.query("SELECT app_id,state,status_code,checked_at FROM app_checks")
+ ]);
+ res.json({apps:a.rows,announcements:n.rows,status:c.rows,updated_at:new Date().toISOString()});
+}catch(e){next(e)}});
+app.post("/api/launch",async(req,res,next)=>{try{
+ if(!/^[0-9a-f-]{36}$/i.test(String(req.body?.id||"")))return res.status(400).json({error:"Invalid app"});
+ const q=await pool.query("INSERT INTO launches(app_id) SELECT id FROM apps WHERE id=$1 AND enabled=true RETURNING id",[req.body.id]);
+ if(!q.rowCount)return res.status(404).json({error:"Application not found"});
+ res.status(202).json({recorded:true});
+}catch(e){next(e)}});
+app.post("/api/admin/login",(req,res)=>{
+ if(!equalPassword(req.body?.password))return res.status(401).json({error:"Incorrect password"});
+ const token=jwt.sign({role:"admin"},SECRET,{algorithm:"HS256",expiresIn:"4h",issuer:"hasani-workspace"});
+ res.json({token,expires_in:14400});
+});
+app.get("/api/admin/apps",admin,async(req,res,next)=>{try{res.json((await pool.query("SELECT * FROM apps ORDER BY sort_order,title")).rows)}catch(e){next(e)}});
+app.post("/api/admin/apps",admin,async(req,res,next)=>{try{
+ const a=sanitizeApp(req.body);if(!a)return res.status(400).json({error:"Invalid application details"});
+ const id=randomUUID();const r=await pool.query("INSERT INTO apps(id,title,description,url,color,image,sort_order,enabled) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+ [id,a.title,a.description,a.url,a.color,a.image,a.sort_order,a.enabled]);res.status(201).json(r.rows[0]);
+}catch(e){next(e)}});
+app.put("/api/admin/apps/:id",admin,async(req,res,next)=>{try{
+ const a=sanitizeApp(req.body);if(!a)return res.status(400).json({error:"Invalid application details"});
+ const q=await pool.query("UPDATE apps SET title=$2,description=$3,url=$4,color=$5,image=$6,sort_order=$7,enabled=$8 WHERE id=$1 RETURNING *",
+ [req.params.id,a.title,a.description,a.url,a.color,a.image,a.sort_order,a.enabled]);
+ if(!q.rowCount)return res.status(404).json({error:"Not found"});res.json(q.rows[0]);
+}catch(e){next(e)}});
+app.delete("/api/admin/apps/:id",admin,async(req,res,next)=>{try{
+ const r=await pool.query("DELETE FROM apps WHERE id=$1 RETURNING id",[req.params.id]);
+ if(!r.rowCount)return res.status(404).json({error:"Not found"});
+ res.json({deleted:true});
+}catch(e){next(e)}});
+app.get("/api/admin/announcements",admin,async(req,res,next)=>{try{
+ res.json((await pool.query("SELECT * FROM announcements ORDER BY created_at DESC")).rows);
+}catch(e){next(e)}});
+app.post("/api/admin/announcements",admin,async(req,res,next)=>{try{
+ const {title,body,enabled}=req.body||{};
+ if(typeof title!=="string"||!title.trim()||title.length>120||typeof body!=="string"||!body.trim()||body.length>1500||typeof enabled!=="boolean")return res.status(400).json({error:"Invalid announcement"});
+ const r=await pool.query("INSERT INTO announcements(id,title,body,enabled) VALUES ($1,$2,$3,$4) RETURNING *",
+ [randomUUID(),title.trim(),body.trim(),enabled]);res.status(201).json(r.rows[0]);
+}catch(e){next(e)}});
+app.put("/api/admin/announcements/:id",admin,async(req,res,next)=>{try{
+ const {title,body,enabled}=req.body||{};
+ if(typeof title!=="string"||!title.trim()||title.length>120||typeof body!=="string"||!body.trim()||body.length>1500||typeof enabled!=="boolean")return res.status(400).json({error:"Invalid announcement"});
+ const r=await pool.query("UPDATE announcements SET title=$2,body=$3,enabled=$4 WHERE id=$1 RETURNING *",[req.params.id,title.trim(),body.trim(),enabled]);
+ if(!r.rowCount)return res.status(404).json({error:"Not found"});res.json(r.rows[0]);
+}catch(e){next(e)}});
+app.delete("/api/admin/announcements/:id",admin,async(req,res,next)=>{try{
+ const r=await pool.query("DELETE FROM announcements WHERE id=$1 RETURNING id",[req.params.id]);
+ if(!r.rowCount)return res.status(404).json({error:"Not found"});res.json({deleted:true});
+}catch(e){next(e)}});
+app.get("/api/admin/reports",admin,async(req,res,next)=>{try{
+ const days=Math.max(1,Math.min(90,Number(req.query.days)||30));
+ const [byApp,byDay]=await Promise.all([
+ pool.query("SELECT a.id,a.title,count(l.id)::int AS launches FROM apps a LEFT JOIN launches l ON a.id=l.app_id AND l.created_at >= now()-($1::int * interval '1 day') GROUP BY a.id,a.title ORDER BY launches DESC,a.title",[days]),
+ pool.query("SELECT date_trunc('day',created_at)::date AS day,count(*)::int AS launches FROM launches WHERE created_at >= now()-($1::int * interval '1 day') GROUP BY 1 ORDER BY 1",[days])
+ ]);
+ res.json({days,by_app:byApp.rows,by_day:byDay.rows,note:"Counts represent portal launch taps, not employee identities or activity inside apps."});
+}catch(e){next(e)}});
+function checkTarget(url) {
+ const u=new URL(url);
+ if(!validUrl(url))throw Error("Invalid URL");
+ return u;
+}
+async function checkOne(a){
+ const start=new URL(a.url);
+ let u=start;
+ let state="offline",statusCode=null;
+ for(let hops=0;hops<3;hops++){
+  // Only inspect configured external HTTPS app domains; no private targets or credentials.
+  const host=u.hostname.toLowerCase();
+  if(u.protocol!=="https:"||host==="localhost"||host.endsWith(".local")||host.endsWith(".internal")||/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host))break;
+  try{
+   const r=await fetch(u,{method:"GET",redirect:"manual",signal:AbortSignal.timeout(7000),headers:{"User-Agent":"HasaniWorkspaceStatus/1.0"}});
+   statusCode=r.status;
+   if(r.status>=200&&r.status<400){state="online";break}
+   if(r.status>=300&&r.status<400&&r.headers.get("location")){
+     const next=new URL(r.headers.get("location"),u);
+     if(next.origin!==start.origin)break;
+     u=next;continue;
+   }
+   if(r.status===401||r.status===403){state="online";break}
+   break;
+  }catch{break}
+ }
+ await pool.query("INSERT INTO app_checks(app_id,state,status_code,checked_at) VALUES ($1,$2,$3,now()) ON CONFLICT(app_id) DO UPDATE SET state=$2,status_code=$3,checked_at=now()",[a.id,state,statusCode]);
+}
+async function monitor(){
+ const lock=await pool.query("SELECT pg_try_advisory_lock(823422)::boolean AS acquired");
+ if(!lock.rows[0].acquired)return;
+ try{
+  const apps=(await pool.query("SELECT id,url FROM apps WHERE enabled=true ORDER BY sort_order LIMIT 50")).rows;
+  for(const a of apps)await checkOne(a);
+ }finally{await pool.query("SELECT pg_advisory_unlock(823422)")}
+}
+app.post("/api/admin/check-now",admin,async(req,res)=>{try{await monitor();res.json({checked:true})}catch{res.status(500).json({error:"Monitoring failed"})}});
+app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Server error"})});
+await init();
+app.listen(PORT,"0.0.0.0",()=>console.log("Workspace API listening on "+PORT));
+setTimeout(()=>monitor().catch(console.error),3000);
+setInterval(()=>monitor().catch(console.error),5*60*1000);
