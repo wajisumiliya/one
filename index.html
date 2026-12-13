@@ -9,18 +9,20 @@
     :root{
       --navy:#08285d;
       --navy-2:#0e3f82;
-      --gold:#ffcc00;
+      --blue:#1a56b5;
+      --gold:#f5c242;
+      --gold-2:#ffcc00;
       --text:#0a1738;
       --muted:#41506f;
       --panel:rgba(255,255,255,.88);
+      --panel-soft:rgba(255,255,255,.72);
+      --line:rgba(255,255,255,.65);
       --shadow:0 20px 42px rgba(4,24,68,.22);
       --shadow-soft:0 10px 26px rgba(6,22,58,.18);
       --radius:28px;
     }
-
     *{box-sizing:border-box}
     html,body{margin:0;min-height:100%}
-
     body{
       font-family:Arial,Helvetica,sans-serif;
       color:var(--text);
@@ -28,7 +30,6 @@
       position:relative;
       overflow-x:hidden;
     }
-
     body::before{
       content:"";
       position:fixed;
@@ -39,7 +40,6 @@
         url("assets/background.webp") center/cover no-repeat;
       transform:scale(1.02);
     }
-
     body::after{
       content:"";
       position:fixed;
@@ -51,7 +51,6 @@
         radial-gradient(circle at 50% 100%, rgba(255,204,0,.14), transparent 28%);
       pointer-events:none;
     }
-
     .glow-band{
       position:fixed;
       inset:auto 0 20%;
@@ -61,7 +60,6 @@
       z-index:-1;
       pointer-events:none;
     }
-
     main{
       width:min(1500px,100%);
       min-height:100dvh;
@@ -72,15 +70,14 @@
       gap:18px;
       position:relative;
     }
-
     header{
       position:relative;
       display:flex;
       justify-content:center;
       align-items:flex-start;
       min-height:105px;
+      padding-top:0;
     }
-
     .brand{
       width:min(420px,76vw);
       background:linear-gradient(180deg,#ffffff,#f6f8fd);
@@ -92,13 +89,7 @@
       display:grid;
       place-items:center;
     }
-
-    .brand img{
-      width:100%;
-      height:auto;
-      display:block;
-    }
-
+    .brand img{width:100%;height:auto;display:block}
     .clock{
       position:absolute;
       right:0;
@@ -116,19 +107,12 @@
       backdrop-filter:blur(10px);
       font-variant-numeric:tabular-nums;
     }
-
-    .clock time{
-      display:block;
-      font-size:clamp(16px,1.25vw,22px);
-      letter-spacing:.02em;
-    }
-
+    .clock time{display:block;font-size:clamp(16px,1.25vw,22px);letter-spacing:.02em}
     .hero{
       text-align:center;
       color:#fff;
       padding-top:2px;
     }
-
     .hero h1{
       margin:0;
       font-size:clamp(34px,4.1vw,64px);
@@ -137,12 +121,10 @@
       letter-spacing:-.04em;
       text-shadow:0 3px 14px rgba(0,0,0,.22);
     }
-
     .hero strong{
-      color:var(--gold);
+      color:var(--gold-2);
       text-shadow:0 2px 0 rgba(123,84,0,.25),0 8px 22px rgba(255,196,0,.24);
     }
-
     .hero p{
       margin:10px auto 0;
       max-width:900px;
@@ -152,7 +134,6 @@
       letter-spacing:.01em;
       text-shadow:0 2px 5px rgba(0,0,0,.18);
     }
-
     .apps{
       display:grid;
       grid-template-columns:repeat(12,minmax(0,1fr));
@@ -161,7 +142,6 @@
       padding-top:4px;
       flex:1;
     }
-
     .card{
       grid-column:span 3;
       min-width:0;
@@ -178,7 +158,6 @@
       transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
       min-height:285px;
     }
-
     .card::before{
       content:"";
       position:absolute;
@@ -187,7 +166,6 @@
       background:linear-gradient(90deg,rgba(255,255,255,.65),var(--accent),rgba(255,255,255,.65));
       opacity:.92;
     }
-
     .card::after{
       content:"";
       position:absolute;
@@ -195,21 +173,15 @@
       height:1px;
       background:linear-gradient(90deg,transparent,rgba(11,40,87,.14),transparent);
     }
-
     .card:hover{
       transform:translateY(-4px);
       box-shadow:0 24px 46px rgba(4,24,68,.28);
       border-color:rgba(255,255,255,.95);
     }
-
-    .card:nth-child(n+5){
-      grid-column:span 4;
-    }
-
+    .card:nth-child(n+5){grid-column:span 4}
     .media{
       padding:14px 14px 0;
     }
-
     .preview-wrap{
       position:relative;
       height:118px;
@@ -224,7 +196,6 @@
       justify-content:center;
       box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
     }
-
     .preview-wrap::before{
       content:"";
       position:absolute;
@@ -232,7 +203,6 @@
       background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 45%,rgba(255,255,255,.12));
       pointer-events:none;
     }
-
     .preview{
       width:100%;
       height:100%;
@@ -242,7 +212,6 @@
       z-index:1;
       padding:0 8px;
     }
-
     .content{
       flex:1;
       display:flex;
@@ -251,7 +220,6 @@
       text-align:center;
       padding:0 18px 18px;
     }
-
     .symbol{
       width:54px;
       height:54px;
@@ -265,12 +233,7 @@
       place-items:center;
       flex:none;
     }
-
-    .symbol svg{
-      width:62%;
-      height:62%;
-    }
-
+    .symbol svg{width:62%;height:62%}
     h2{
       margin:14px 0 8px;
       font-size:clamp(19px,1.6vw,31px);
@@ -278,7 +241,6 @@
       color:#081a4a;
       letter-spacing:-.04em;
     }
-
     .card p{
       margin:0;
       font-size:clamp(14px,1vw,18px);
@@ -287,7 +249,6 @@
       flex:1;
       max-width:95%;
     }
-
     .card a{
       margin-top:18px;
       display:inline-flex;
@@ -307,20 +268,17 @@
       box-shadow:0 12px 20px rgba(7,34,82,.18), inset 0 1px 0 rgba(255,255,255,.16);
       transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
     }
-
     .card a span{
       font-size:1.24em;
       line-height:1;
       transform:translateY(-1px);
     }
-
     .card a:hover,
     .card a:focus-visible{
       transform:translateY(-1px);
       box-shadow:0 14px 24px rgba(7,34,82,.24);
       filter:brightness(1.04);
     }
-
     .wave{
       position:absolute;
       left:0;
@@ -330,14 +288,12 @@
       z-index:-1;
       pointer-events:none;
     }
-
     @media (max-width:1200px){
       .apps{grid-template-columns:repeat(2,minmax(0,1fr))}
       .card,.card:nth-child(n+5){grid-column:span 1}
       .clock{position:static;text-align:center;margin-top:10px}
-      header{flex-wrap:wrap;gap:10px}
+      header{flex-wrap:wrap;gap:10px;padding-top:0}
     }
-
     @media (max-width:700px){
       main{padding:0 14px 28px;gap:14px}
       .brand{width:min(360px,88vw);padding:12px 18px 14px}
@@ -349,178 +305,93 @@
       .content{padding:0 16px 18px}
     }
 
-    /* Viewport-locked, adaptive no-scroll workspace */
+    /* HASANI PREMIUM GLASS — responsive, fixed one-screen workspace */
     html,body{width:100%;height:100%;overflow:hidden}
-    body{height:100dvh}
-    main{
-      width:100%;max-width:none;height:100dvh;min-height:0;
-      padding:0 clamp(8px,2vw,28px) clamp(7px,1.3vh,16px);
-      gap:clamp(5px,1vh,12px);overflow:hidden;
+    body{height:100dvh;background:#09244e}
+    body::before{animation:slowZoom 24s ease-in-out infinite alternate}
+    body::after{animation:ambientLight 12s ease-in-out infinite alternate}
+    main{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;overflow:hidden;gap:clamp(5px,1vh,12px);padding:0 clamp(7px,1.65vw,28px) clamp(6px,1vh,12px)}
+    header{flex:0 0 clamp(50px,10.4dvh,90px);min-height:0;max-height:90px;align-items:flex-start;flex-wrap:nowrap}
+    .brand{width:min(350px,49vw);height:100%;border-radius:0 0 24px 24px;padding:4px 15px 9px;box-shadow:0 10px 26px #06172b66,inset 0 -4px 0 #ffc91d;animation:enterBrand .7s both}
+    .brand img{width:100%;max-height:100%;object-fit:contain}
+    .clock{position:absolute;right:0;top:5px;min-width:0;max-width:35vw;text-align:right;font-size:clamp(9px,.85vw,13px);padding:5px 10px;border-radius:12px;margin:0}
+    .clock time{font-size:clamp(11px,1vw,16px)}
+    .apps{flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(6px,1vw,15px);padding:0;align-content:stretch}
+    .card,.card:nth-child(n+5){min-height:0;min-width:0;overflow:hidden;grid-column:span 3}
+    .card:nth-child(n+5){grid-column:span 4}
+    .card{
+      border-radius:clamp(12px,1.4vw,24px);
+      background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(210,225,253,.07));
+      border:1px solid rgba(255,255,255,.34);
+      box-shadow:0 12px 30px rgba(0,11,44,.22),inset 0 1px 0 rgba(255,255,255,.2);
+      -webkit-backdrop-filter:blur(7px) saturate(125%);backdrop-filter:blur(7px) saturate(125%);
+      transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease;
+      animation:cardEnter .58s cubic-bezier(.2,.7,.2,1) both;
+      animation-delay:calc(var(--order,0)*70ms);
     }
-    header{flex:0 0 clamp(54px,11dvh,98px);min-height:0;max-height:98px}
-    .brand{width:min(350px,54vw);height:100%;padding:5px 20px 9px;border-radius:0 0 26px 26px}
-    .brand img{max-height:100%;object-fit:contain}
-    .clock{top:8px;padding:6px 10px;min-width:150px;font-size:clamp(10px,.85vw,13px)}
-    .clock time{font-size:clamp(12px,1vw,17px)}
-    .apps{
-      flex:1;min-height:0;padding-top:0;
-      grid-template-columns:repeat(12,minmax(0,1fr));
-      grid-template-rows:repeat(2,minmax(0,1fr));
-      gap:clamp(6px,1vw,15px);align-content:stretch;
-    }
-    .card{min-height:0;border-radius:clamp(12px,1.5vw,24px)}
-    .media{padding:clamp(5px,.8vh,12px) clamp(5px,.7vw,12px) 0;min-height:0;flex:0 1 45%}
-    .preview-wrap{height:100%;min-height:0;border-radius:12px}
-    .preview{padding:0 5px}
-    .content{min-height:0;padding:0 clamp(4px,1vw,14px) clamp(5px,1vh,12px)}
-    .symbol{width:clamp(24px,4.4vh,44px);height:clamp(24px,4.4vh,44px);border-radius:11px;margin-top:-8px}
-    h2{font-size:clamp(13px,1.3vw,23px);margin:clamp(3px,.65vh,8px) 0 clamp(2px,.45vh,5px)}
-    .card p{font-size:clamp(10px,.86vw,15px);line-height:1.17;max-width:100%}
-    .card a{margin-top:clamp(3px,.8vh,10px);padding:clamp(4px,.7vh,8px) 14px;min-width:105px;font-size:clamp(10px,.8vw,14px);gap:8px}
-    .wave{height:12px}
+    .card::before{height:3px;background:linear-gradient(90deg,transparent,var(--accent),transparent);z-index:2}
+    .card::after{content:"";position:absolute;inset:1px;background:linear-gradient(125deg,rgba(255,255,255,.12),transparent 40%,rgba(255,255,255,.035));border-radius:inherit;pointer-events:none;z-index:0}
+    .card:hover,.card:focus-within{transform:translateY(-3px);border-color:rgba(255,255,255,.65);box-shadow:0 18px 36px rgba(0,11,44,.32)}
+    .media{padding:clamp(4px,.75vh,10px) clamp(5px,.7vw,10px) 0;flex:0 0 43%;min-height:0;z-index:1;position:relative}
+    .preview-wrap{height:100%;min-height:0;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.24);box-shadow:0 2px 12px #081a3640}
+    .preview-wrap::before{background:linear-gradient(135deg,rgba(255,255,255,.1),transparent 60%)}
+    .preview{height:100%;width:100%;object-fit:contain;padding:0 5px;transition:transform .45s ease}
+    .card:hover .preview{transform:scale(1.04)}
+    .content{flex:1;min-height:0;padding:0 clamp(5px,.8vw,13px) clamp(5px,1vh,11px);justify-content:center;position:relative;z-index:1}
+    .symbol{width:clamp(23px,4.2vh,43px);height:clamp(23px,4.2vh,43px);border-radius:11px;margin-top:clamp(-10px,-.8vh,-5px);box-shadow:0 5px 14px #02153b55;transition:transform .3s ease}
+    .card:hover .symbol{transform:rotate(-5deg) scale(1.08)}
+    .card h2{font-size:clamp(13px,1.32vw,23px);margin:clamp(4px,.85vh,9px) 0 clamp(2px,.45vh,5px);color:#fff;text-shadow:0 2px 5px #061c4eaa;font-weight:800}
+    .card p{color:#f0f6ff;font-size:clamp(10px,.85vw,15px);line-height:1.22;flex:0 0 auto;max-width:100%;text-shadow:0 1px 3px #081c4a99}
+    .card a{margin-top:clamp(6px,1.3vh,13px);min-width:105px;padding:clamp(4px,.7vh,8px) 14px;gap:8px;color:#fff;background:linear-gradient(110deg,#1550a3,#092e69);border:1px solid #a4c9ff66;font-size:clamp(10px,.85vw,14px);box-shadow:0 5px 14px #06184277;position:relative;overflow:hidden;transition:transform .2s ease,background .2s ease}
+    .card a::after{content:"";position:absolute;inset:0;transform:translateX(-150%) skewX(-20deg);background:linear-gradient(90deg,transparent,#ffffff77,transparent);transition:transform .6s ease}
+    .card a:hover::after,.card a:focus-visible::after{transform:translateX(150%) skewX(-20deg)}
+    .card a:hover,.card a:focus-visible{background:linear-gradient(110deg,#1a61bb,#0a357e);transform:translateY(-2px);color:#fff}
+    .wave{height:11px}
+    @keyframes cardEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes enterBrand{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes slowZoom{from{transform:scale(1.02)}to{transform:scale(1.06)}}
+    @keyframes ambientLight{from{opacity:.7}to{opacity:1}}
     @media(max-width:1200px){
       .apps{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
       .card,.card:nth-child(n+5){grid-column:span 1}
-      header{flex-wrap:nowrap}
-      .clock{position:absolute;margin:0;text-align:right}
-      .media{flex-basis:40%}
+      .media{flex-basis:36%}
     }
     @media(max-width:700px){
-      main{padding:0 7px 7px;gap:5px}
-      header{flex:0 0 clamp(44px,9dvh,65px)}
-      .brand{width:min(200px,48vw);padding:3px 8px 7px;border-radius:0 0 16px 16px}
-      .clock{right:0;top:5px;min-width:0;padding:3px 5px;border-radius:8px;font-size:9px}
+      main{padding:0 6px 6px;gap:5px}
+      header{flex:0 0 clamp(43px,9dvh,64px)}
+      .brand{width:min(190px,47vw);padding:3px 7px 6px;border-radius:0 0 14px 14px}
+      .clock{font-size:9px;padding:3px 5px;top:4px;border-radius:8px}
       .clock time{font-size:10px}
-      .apps{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:6px}
-      .card{min-height:0;border-radius:12px}
+      .apps{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
       .media{display:none}
-      .content{padding:clamp(3px,.7vh,7px) 3px;justify-content:center}
-      .symbol{margin:0;width:clamp(20px,3.7vh,33px);height:clamp(20px,3.7vh,33px)}
-      h2{font-size:clamp(11px,3vw,16px);line-height:1.08;margin:clamp(2px,.5vh,5px) 0}
+      .content{padding:3px 2px;justify-content:center}
+      .symbol{margin:0;width:clamp(20px,4vh,33px);height:clamp(20px,4vh,33px)}
+      .card h2{font-size:clamp(11px,3vw,17px);margin:clamp(2px,.6vh,6px) 0;line-height:1.06}
       .card p{display:none}
-      .card a{margin-top:clamp(2px,.4vh,6px);font-size:10px;padding:4px 8px;min-width:85px}
+      .card a{margin-top:clamp(3px,.6vh,6px);padding:3px 9px;min-width:79px;font-size:10px}
     }
     @media(min-width:701px) and (max-height:620px){
-      .media{flex-basis:34%}
+      .media{flex-basis:32%}
       .card p{display:none}
-      h2{margin:3px 0}
-      .card a{margin-top:auto}
+      .card h2{margin:3px 0}
+      .card a{margin-top:5px}
     }
-    @media(max-width:390px){
+    @media(max-width:370px){
+      .brand{width:43vw}
       .clock{font-size:8px}
       .clock time{font-size:9px}
-      .brand{width:44vw}
-      h2{font-size:11px}
-      .card a{min-width:72px;padding:3px 5px}
+      .card h2{font-size:11px}
+      .card a{min-width:70px;padding:3px 5px}
     }
-
-    /* Premium animated finish: preserve the zero-scroll viewport grid */
-    :root{--shadow:0 12px 34px rgba(3,16,47,.23)}
-    body::before{animation:backgroundDrift 24s ease-in-out infinite alternate}
-    body::after{animation:ambientGlow 14s ease-in-out infinite alternate}
-    .brand{
-      box-shadow:0 11px 30px rgba(2,17,50,.32),inset 0 -4px 0 #ffca22;
-      animation:brandEnter .75s cubic-bezier(.2,.8,.2,1) both;
-    }
-    .clock{box-shadow:0 8px 24px rgba(2,15,42,.23);animation:fadeRise .65s .15s both}
-    .apps{gap:clamp(8px,1.08vw,17px)}
-    .card{
-      background:linear-gradient(156deg,rgba(255,255,255,.97),rgba(241,246,255,.93));
-      border:1px solid rgba(255,255,255,.85);
-      box-shadow:0 12px 30px rgba(2,18,55,.23),inset 0 1px 0 #fff;
-      transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease,border-color .3s ease;
-      animation:fadeRise .65s cubic-bezier(.2,.8,.2,1) both;
-      animation-delay:calc(var(--order,0)*65ms);
-    }
-    .card::before{height:4px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
-    .card::after{display:none}
-    .card:hover,.card:focus-within{
-      transform:translateY(-5px) scale(1.008);
-      border-color:rgba(255,255,255,1);
-      box-shadow:0 22px 38px rgba(2,18,55,.32),0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent);
-      z-index:2;
-    }
-    .media{flex:0 0 43%;padding:clamp(5px,.75vh,10px) clamp(6px,.8vw,12px) 0}
-    .preview-wrap{
-      border:1px solid rgba(191,208,230,.65);
-      background:linear-gradient(145deg,#f6f9ff,#e8f0fb);
-      box-shadow:inset 0 1px 2px #fff,0 2px 7px rgba(10,43,90,.06);
-      transition:box-shadow .3s ease;
-    }
-    .preview{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-    .card:hover .preview{transform:scale(1.045)}
-    .content{
-      justify-content:center;
-      flex:1;min-height:0;
-      padding:0 clamp(7px,1vw,16px) clamp(7px,1vh,14px);
-    }
-    .symbol{
-      flex:none;margin-top:clamp(-12px,-1vh,-6px);
-      box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 1px 0 #fff8;
-      transition:transform .35s ease,box-shadow .35s ease;
-    }
-    .card:hover .symbol{transform:translateY(-2px) rotate(-5deg) scale(1.08)}
-    h2{font-weight:800;letter-spacing:-.035em;margin:clamp(5px,.9vh,11px) 0 clamp(3px,.45vh,6px)}
-    .card p{flex:0 0 auto;color:#4c5a70;font-weight:400;line-height:1.22}
-    .card a{
-      position:relative;overflow:hidden;isolation:isolate;
-      flex:none;margin-top:clamp(8px,1.5vh,16px);
-      background:linear-gradient(110deg,#103c83,#0b2d67 80%);
-      border:1px solid rgba(255,255,255,.24);
-      box-shadow:0 5px 13px rgba(9,45,108,.22),inset 0 1px 0 rgba(255,255,255,.2);
-      letter-spacing:.06em;
-      transition:background .25s ease,transform .25s ease,box-shadow .25s ease;
-    }
-    .card a::before{
-      content:"";position:absolute;inset:0;
-      transform:translateX(-140%) skewX(-24deg);
-      background:linear-gradient(90deg,transparent,rgba(255,255,255,.36),transparent);
-      transition:transform .65s ease;z-index:-1;
-    }
-    .card a:hover::before,.card a:focus-visible::before{transform:translateX(140%) skewX(-24deg)}
-    .card a:hover,.card a:focus-visible{
-      background:linear-gradient(110deg,#1552ac,#0a3171);
-      transform:translateY(-2px);
-      box-shadow:0 8px 17px rgba(9,45,108,.32);
-      outline-offset:3px;
-    }
-    .card a span{transition:transform .25s ease}
-    .card a:hover span{transform:translate(3px,-1px)}
-    @keyframes fadeRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes brandEnter{from{opacity:.4;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes backgroundDrift{from{transform:scale(1.02)}to{transform:scale(1.055)}}
-    @keyframes ambientGlow{from{opacity:.68}to{opacity:1}}
-    @media(max-width:1200px){.media{flex-basis:40%}}
-    @media(max-width:700px){
-      .media{display:none}
-      .content{justify-content:center;padding:clamp(3px,.7vh,7px) 3px}
-      .symbol{margin:0}
-      .card p{display:none}
-      .card a{margin-top:clamp(3px,.6vh,7px)}
-      .card:hover{transform:translateY(-2px)}
-    }
-    @media(min-width:701px) and (max-height:620px){
-      .media{flex-basis:35%}
-      .card p{display:none}
-      .card a{margin-top:clamp(4px,.7vh,8px)}
-    }
-    @media(prefers-reduced-motion:reduce){
-      *,*::before,*::after{animation:none!important;transition:none!important}
-    }
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
   <div class="glow-band"></div>
-
   <main>
     <header>
-      <div class="brand">
-        <img src="assets/logo.webp" alt="Hasani Books logo">
-      </div>
-      <div class="clock">
-        <span id="date"></span>
-        <time id="time"></time>
-      </div>
+      <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div>
+      <div class="clock"><span id="date"></span><time id="time"></time></div>
     </header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
@@ -565,26 +436,13 @@
     function tick(){
       const n = new Date();
       const z = "Asia/Kuala_Lumpur";
-
-      document.querySelector("#date").textContent =
-        new Intl.DateTimeFormat("en-MY", {
-          timeZone:z,
-          weekday:"short",
-          day:"numeric",
-          month:"short",
-          year:"numeric"
-        }).format(n);
-
-      document.querySelector("#time").textContent =
-        new Intl.DateTimeFormat("en-MY", {
-          timeZone:z,
-          hour:"2-digit",
-          minute:"2-digit",
-          second:"2-digit",
-          hour12:true
-        }).format(n) + " MYT";
+      document.querySelector("#date").textContent = new Intl.DateTimeFormat("en-MY", {
+        timeZone:z, weekday:"short", day:"numeric", month:"short", year:"numeric"
+      }).format(n);
+      document.querySelector("#time").textContent = new Intl.DateTimeFormat("en-MY", {
+        timeZone:z, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:true
+      }).format(n) + " MYT";
     }
-
     tick();
     setInterval(tick,1000);
   </script>
