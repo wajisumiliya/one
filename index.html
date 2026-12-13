@@ -1112,6 +1112,29 @@
       .celebration-layer *{animation:none!important}
       .celebration-burst,.celebration-particles{display:none}
     }
+
+    /* Center per-application activity details and hide duplicate availability label. */
+    .card .app-state{display:none!important}
+    .card .recent-access{
+      position:relative!important;
+      grid-area:3 / 1 / 4 / 3!important;
+      left:auto!important;right:auto!important;bottom:auto!important;
+      align-self:end!important;justify-self:center!important;
+      width:100%;max-width:100%;
+      margin:0 auto;padding:0;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:2px;text-align:center;line-height:1.16;
+      white-space:normal;
+    }
+    .card .recent-access span{text-align:center;max-width:100%}
+    @media(max-width:899px),(max-aspect-ratio:5/6){
+      .card .recent-access{
+        grid-area:3 / 1 / 4 / 3!important;
+        max-width:100%;align-items:center!important;justify-self:center!important;
+        text-align:center;gap:1px;
+      }
+      .card .recent-access span{white-space:normal}
+    }
   </style>
 </head>
 <body>
@@ -1298,11 +1321,11 @@
         const label=document.createElement("span");
         label.className="recent-access";
         const countLine=document.createElement("span");
-        countLine.textContent="Opened 5m: "+(activity.count??0);
+        countLine.textContent="Online 5m: "+(activity.count??0);
         const lastLine=document.createElement("span");
-        lastLine.textContent="Last access: "+formatMYT(activity.lastAccess);
+        lastLine.textContent="Last Access: "+formatMYT(activity.lastAccess);
         label.append(countLine,lastLine);
-        label.title="Last access is the latest recorded portal click, not a confirmed sign-in to the application.";
+        label.title="Online 5m represents distinct portal sessions that launched the app in the last five minutes; it does not verify users currently logged into the app. Last Access is the latest portal launch.";
         card.append(label);
       }
     }
