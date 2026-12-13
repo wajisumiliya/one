@@ -777,7 +777,7 @@
     <header>
       <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div>
       <div class="clock"><span id="date"></span><time id="time"></time></div>
-      <div class="workspace-tools"><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button></div>
+      <div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button></div>
     </header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
@@ -808,6 +808,8 @@
     const defaultApps=apps.slice();
     const apiBase=String(window.HASANI_API_BASE||"").replace(/\/$/,"");
     const originalPaths=apps.map(item=>item[4]);
+    const iconByImage=new Map(originalPaths.map((path,i)=>["assets/app"+i+".webp",path]));
+    let page=0,visibleApps=[];
     const hoverPanel=document.getElementById("hover-preview");
     const hoverImage=document.getElementById("hover-image");
     const hoverTitle=document.getElementById("hover-title");
@@ -815,10 +817,14 @@
     const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const safeURL=v=>{try{const u=new URL(v);return u.protocol==="https:"?u.href:"#"}catch{return "#"}};
     const safeImage=v=>/^assets\/[a-zA-Z0-9._-]+\.(webp|png|jpg|jpeg|svg)$/.test(String(v))?v:"assets/app0.webp";
-    function appIcon(index){return originalPaths[index]||"M4 4h16v16H4z M8 9h8 M8 13h8"}
+    function appIcon(image){return iconByImage.get(image)||"M4 4h16v16H4z M8 9h8 M8 13h8"}
     function renderApps(records){
-      apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(i),a.image,a.id]);
-      appRoot.innerHTML=apps.map(([name,desc,url,accent,path,image,id],i)=>`
+      apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(a.image),a.image,a.id]);
+      page=Math.min(page,Math.max(0,Math.ceil(apps.length/8)-1));
+      visibleApps=apps.slice(page*8,page*8+8);
+      document.getElementById("previous-apps").hidden=page===0;
+      document.getElementById("next-apps").hidden=(page+1)*8>=apps.length;
+      appRoot.innerHTML=visibleApps.map(([name,desc,url,accent,path,image,id],i)=>`
         <article class="card" style="--accent:${esc(/^#[0-9a-f]{6}$/i.test(accent)?accent:"#1550a3")};--order:${i}">
           <div class="media"><div class="preview-wrap">
             <img class="preview" src="${esc(safeImage(image||"assets/app"+i+".webp"))}" alt="${esc(name)} login screen" loading="lazy">
@@ -830,7 +836,7 @@
       appRoot.querySelectorAll(".card").forEach((card,index)=>{
         const link=card.querySelector(".card-hitarea");
         link.addEventListener("click",()=>{
-          const id=apps[index][6];
+          const id=visibleApps[index][6];
           if(id&&apiBase)fetch(apiBase+"/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
         });
         if(window.matchMedia("(hover: hover) and (pointer: fine)").matches){
@@ -838,10 +844,10 @@
           card.addEventListener("mouseenter",()=>{
             clearTimeout(timer);
             timer=setTimeout(()=>{
-              hoverTitle.textContent=apps[index][0];
+              hoverTitle.textContent=visibleApps[index][0];
               const thumbnail=card.querySelector(".preview");
               hoverImage.src=thumbnail.currentSrc||thumbnail.src;
-              hoverImage.alt=apps[index][0]+" login screen preview";
+              hoverImage.alt=visibleApps[index][0]+" login screen preview";
               hoverPanel.classList.add("active");
             },240);
           });
@@ -850,6 +856,8 @@
       });
     }
     renderApps(defaultApps);
+    document.getElementById("previous-apps").addEventListener("click",()=>{page=Math.max(0,page-1);renderApps(apps);hoverPanel.classList.remove("active")});
+    document.getElementById("next-apps").addEventListener("click",()=>{page=Math.min(Math.ceil(apps.length/8)-1,page+1);renderApps(apps);hoverPanel.classList.remove("active")});
     document.addEventListener("keydown",event=>{if(event.key==="Escape")hoverPanel.classList.remove("active")});
     window.addEventListener("blur",()=>hoverPanel.classList.remove("active"));
     const announcementsButton=document.getElementById("announcement-open");
@@ -870,7 +878,7 @@
     function renderStatus(status){
       const checks=new Map(status.map(s=>[s.app_id,s]));
       for(const [index,card] of [...appRoot.querySelectorAll(".card")].entries()){
-        const id=apps[index][6],check=checks.get(id);
+        const id=visibleApps[index][6],check=checks.get(id);
         if(!id||!check)continue;
         const label=document.createElement("span");
         const fresh=Date.now()-Date.parse(check.checked_at)<20*60*1000;
