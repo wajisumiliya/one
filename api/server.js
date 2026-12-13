@@ -183,12 +183,18 @@ async function checkOne(a){
  await pool.query("INSERT INTO app_checks(app_id,state,status_code,checked_at) VALUES ($1,$2,$3,now()) ON CONFLICT(app_id) DO UPDATE SET state=$2,status_code=$3,checked_at=now()",[a.id,state,statusCode]);
 }
 async function monitor(){
- const lock=await pool.query("SELECT pg_try_advisory_lock(823422)::boolean AS acquired");
- if(!lock.rows[0].acquired)return;
+ const client=await pool.connect();
+ let locked=false;
  try{
-  const apps=(await pool.query("SELECT id,url FROM apps WHERE enabled=true ORDER BY sort_order LIMIT 50")).rows;
+  const lock=await client.query("SELECT pg_try_advisory_lock(823422)::boolean AS acquired");
+  locked=lock.rows[0].acquired;
+  if(!locked)return;
+  const apps=(await client.query("SELECT id,url FROM apps WHERE enabled=true ORDER BY sort_order LIMIT 50")).rows;
   for(const a of apps)await checkOne(a);
- }finally{await pool.query("SELECT pg_advisory_unlock(823422)")}
+ }finally{
+  if(locked)await client.query("SELECT pg_advisory_unlock(823422)");
+  client.release();
+ }
 }
 app.post("/api/admin/check-now",admin,async(req,res)=>{try{await monitor();res.json({checked:true})}catch{res.status(500).json({error:"Monitoring failed"})}});
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Server error"})});
