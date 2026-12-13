@@ -131,6 +131,11 @@ app.delete("/api/presence/:id",async(req,res,next)=>{try{
  await pool.query("DELETE FROM portal_presence WHERE session_id=$1",[id]);
  res.status(204).end();
 }catch(e){next(e)}});
+// Public aggregate only: no identifiers, locations, or individual session details.
+app.get("/api/online",async(req,res,next)=>{try{
+ const r=await pool.query("SELECT count(*)::int AS active_sessions FROM portal_presence WHERE last_seen > now() - ($1::int * interval '1 second')",[PRESENCE_SECONDS]);
+ res.json({active_sessions:r.rows[0].active_sessions,window_seconds:PRESENCE_SECONDS,measured_at:new Date().toISOString()});
+}catch(e){next(e)}});
 app.get("/api/admin/online",admin,async(req,res,next)=>{try{
  const r=await pool.query("SELECT count(*)::int AS active_sessions FROM portal_presence WHERE last_seen > now() - ($1::int * interval '1 second')",[PRESENCE_SECONDS]);
  res.json({active_sessions:r.rows[0].active_sessions,window_seconds:PRESENCE_SECONDS,measured_at:new Date().toISOString(),scope:"Hasani Workspace browser tabs, not logged-in users or activity inside external apps"});
