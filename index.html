@@ -467,6 +467,69 @@
     .card h2{color:#fff;text-shadow:0 2px 6px rgba(0,17,49,.95),0 0 10px rgba(0,17,49,.4)}
     .card p{color:#f8fbff;text-shadow:0 2px 5px rgba(0,15,45,.95),0 0 8px rgba(0,15,45,.5)}
     .card .card-hitarea,.card .card-hitarea:hover,.card .card-hitarea:focus-visible{border:0!important;box-shadow:none!important;background:transparent!important}
+
+    /* Mobile: same eight screenshot-based applications, not icon-only tiles. */
+    @media(max-width:700px){
+      main{height:100dvh;min-height:0;overflow:hidden;padding:0 5px 5px;gap:4px}
+      header{flex:0 0 clamp(42px,8dvh,62px);min-height:0}
+      .apps{
+        flex:1;min-height:0;
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+        grid-template-rows:repeat(4,minmax(0,1fr));
+        gap:clamp(3px,.65vh,7px);
+      }
+      .apps>.card,.apps>.card:nth-child(n+5){
+        grid-column:auto;grid-row:auto;
+        display:flex;flex-direction:column;
+        height:100%;min-height:0;overflow:hidden;
+      }
+      .card .media{
+        display:block!important;position:relative;
+        flex:0 0 42%;min-height:0;
+        padding:2px 2px 0;
+      }
+      .card .preview-wrap{display:flex;height:100%;min-height:0;overflow:hidden}
+      .card .preview{
+        display:block;width:100%;height:100%;
+        padding:0;object-fit:contain;
+      }
+      .card .content{
+        display:flex;flex:1;min-height:0;
+        justify-content:center;align-items:center;
+        padding:0 2px 2px;
+      }
+      .card .symbol{
+        display:grid;flex:none;margin:0;
+        width:clamp(17px,3vh,26px);height:clamp(17px,3vh,26px);
+        border-radius:7px;
+      }
+      .card h2{
+        display:block;margin:2px 0 1px;
+        font-size:clamp(10px,2.7vw,15px);line-height:1.08;
+        max-width:100%;text-align:center;
+      }
+      .card p{
+        display:-webkit-box!important;
+        -webkit-box-orient:vertical;-webkit-line-clamp:2;
+        line-clamp:2;overflow:hidden;
+        font-size:clamp(8px,2.2vw,11px);line-height:1.1;
+        max-width:100%;text-align:center;
+      }
+      .card .card-hitarea{inset:0}
+    }
+    @media(max-width:700px) and (max-height:650px){
+      .card .media{flex-basis:39%}
+      .card .symbol{width:17px;height:17px}
+      .card h2{font-size:clamp(9px,2.55vw,12px);margin:1px 0}
+      .card p{font-size:8px;line-height:1.05;-webkit-line-clamp:1;line-clamp:1}
+    }
+    @media(max-width:700px) and (orientation:landscape){
+      header{flex-basis:35px}
+      .card .media{flex-basis:32%}
+      .card .symbol{width:15px;height:15px}
+      .card h2{font-size:10px;margin:0}
+      .card p{font-size:8px;-webkit-line-clamp:1;line-clamp:1}
+    }
   </style>
 </head>
 <body>
