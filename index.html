@@ -809,7 +809,7 @@
     const apiBase=String(window.HASANI_API_BASE||"").replace(/\/$/,"");
     const originalPaths=apps.map(item=>item[4]);
     const iconByImage=new Map(originalPaths.map((path,i)=>["assets/app"+i+".webp",path]));
-    let page=0,visibleApps=[];
+    let page=0,visibleApps=[],lastStatus=[];
     const hoverPanel=document.getElementById("hover-preview");
     const hoverImage=document.getElementById("hover-image");
     const hoverTitle=document.getElementById("hover-title");
@@ -854,6 +854,7 @@
           card.addEventListener("mouseleave",()=>{clearTimeout(timer);hoverPanel.classList.remove("active")});
         }
       });
+      if(lastStatus.length)renderStatus(lastStatus);
     }
     renderApps(defaultApps);
     document.getElementById("previous-apps").addEventListener("click",()=>{page=Math.max(0,page-1);renderApps(apps);hoverPanel.classList.remove("active")});
@@ -876,6 +877,8 @@
       document.getElementById("announcement-count").textContent=items.length?" "+items.length:"";
     }
     function renderStatus(status){
+      lastStatus=status;
+      appRoot.querySelectorAll(".app-state").forEach(node=>node.remove());
       const checks=new Map(status.map(s=>[s.app_id,s]));
       for(const [index,card] of [...appRoot.querySelectorAll(".card")].entries()){
         const id=visibleApps[index][6],check=checks.get(id);
