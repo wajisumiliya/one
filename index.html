@@ -658,6 +658,32 @@
         text-align:center;text-wrap:balance;
       }
     }
+
+    /* Final typography polish: aligned descriptions, legible over the photograph */
+    @media(min-width:701px){
+      .card .content{gap:clamp(2px,.35vh,4px)}
+      .card h2{
+        margin:0;
+        min-height:1.2em;
+        line-height:1.15;
+        text-shadow:0 2px 5px rgba(2,13,36,.94),0 0 12px rgba(2,13,36,.65);
+      }
+      .card p{
+        width:100%;max-width:350px;
+        height:2.6em;min-height:2.6em;max-height:2.6em;
+        flex:0 0 auto;
+        display:flex;align-items:center;justify-content:center;
+        margin:0;
+        padding:0 4px;
+        text-align:center;text-wrap:balance;
+        line-height:1.25;
+        text-shadow:0 2px 4px rgba(2,12,34,.98),0 0 9px rgba(2,12,34,.80);
+      }
+    }
+    @media(max-width:700px){
+      .card h2{text-shadow:0 2px 5px rgba(2,12,34,.95)}
+      .card p{text-shadow:0 1px 4px rgba(2,12,34,.95)}
+    }
   </style>
 </head>
 <body>
