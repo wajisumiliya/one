@@ -1,22 +1,438 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10366a"><title>Hasani Digital Workspace v3.1</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;color:#080f42}body{background:#10366a}body::before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#092c6180,#0b3567a8 60%,#0b3b77b0),url("assets/background.webp") center/cover}.gold{position:fixed;top:48%;height:17%;width:100%;background:linear-gradient(90deg,transparent,#ffca00b0,transparent);z-index:-1;pointer-events:none}
-main{min-height:100dvh;display:flex;flex-direction:column;position:relative;padding:0 clamp(18px,3vw,65px) 35px;gap:clamp(8px,1.5vh,20px)}header{position:relative;display:flex;justify-content:center;min-height:clamp(55px,9vh,100px)}.brand{background:white;border-bottom:5px solid #ffca00;border-radius:0 0 55px 55px;padding:10px 35px;display:grid;place-items:center;width:clamp(220px,27vw,420px);box-shadow:0 4px 12px #0005}.brand img{width:100%;height:auto}.clock{position:absolute;right:0;top:12px;color:white;background:#073775df;border:1px solid #b7d6ff;border-radius:12px;padding:8px 14px;text-align:right;font-size:clamp(11px,1vw,16px);font-variant-numeric:tabular-nums}.clock time{display:block;font-weight:bold}
-.hero{text-align:center;color:white}.hero h1{font-size:clamp(24px,3.1vw,54px);margin:0;text-shadow:0 2px 5px #0005;letter-spacing:-.03em}.hero strong{color:#ffcc00}.hero p{margin:5px 0 0;font-style:italic;font-size:clamp(12px,1.35vw,22px)}.apps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:clamp(12px,1.2vw,22px);align-content:start;min-height:0}.card{grid-column:span 3;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 10px 10px;background:linear-gradient(145deg,#fff,#edf2f8);border:2px solid white;border-radius:clamp(15px,1.6vw,28px);box-shadow:0 6px 18px #061a4a55;min-width:0;min-height:0}.card:nth-child(n+5){grid-column:span 4}.preview{width:100%;height:clamp(95px,12vh,145px);object-fit:contain;background:#e6edf5;border-radius:12px;display:block}.symbol{width:clamp(35px,5vh,56px);height:clamp(35px,5vh,56px);flex:none;margin-top:-13px;position:relative;background:linear-gradient(150deg,#ffffff65,transparent 50%),var(--accent);border:2px solid white;border-radius:13px;box-shadow:0 3px 7px #0004;display:grid;place-items:center}.symbol svg{width:65%;height:65%}h2{font-size:clamp(15px,1.45vw,25px);margin:4px 0;letter-spacing:-.035em}.card p{font-size:clamp(11px,1.05vw,17px);line-height:1.2;margin:0 0 9px;flex:1}.card a{border:1px solid #183e9b;border-radius:30px;color:#08247d;text-decoration:none;font-size:clamp(11px,1vw,16px);font-weight:800;padding:5px 24px;display:inline-flex;gap:18px;align-items:center}.card a span{font-size:1.3em;line-height:1}.card a:hover,.card a:focus-visible{background:#103d9d;color:white}.wave{position:absolute;bottom:0;left:0;width:100%;height:30px;z-index:-1;pointer-events:none}
-@media(min-width:900px) and (min-height:850px){main{justify-content:space-between}.apps{flex:1;grid-template-rows:repeat(2,minmax(240px,1fr))}.preview{height:clamp(110px,15vh,190px)}}@media(max-width:899px){.apps{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}.card,.card:nth-child(n+5){grid-column:span 1;min-height:0}.preview{height:auto;aspect-ratio:2.15}.clock{position:static;align-self:center;text-align:center}header{flex-wrap:wrap;gap:8px}.brand{margin-right:8px}}@media(max-width:450px){.apps{grid-template-columns:1fr}.hero p{line-height:1.4}}
-</style></head><body><div class="gold"></div><main><header><div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div><div class="clock"><span id="date"></span><time id="time"></time></div></header>
-<section class="hero"><h1>Hasani <strong>Digital Workspace</strong> v3.0</h1><p>A Centralized Platform for All Hasani Business Applications</p></section><section class="apps" id="apps" aria-label="Business applications"></section><svg class="wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q360 65 720 26 T1440 12 V50H0Z" fill="#08285d"/><path d="M0 12 Q360 65 720 26 T1440 12" stroke="#ffca00" stroke-width="6" fill="none"/></svg></main>
-<script>
-const apps=[
-["PO Tracker","Monitor and manage purchase orders efficiently.","https://hasani-po-tracker.pages.dev/","#0749d6","M6 4h12v17H6z M9 3h6v4H9z M9 11h6 M9 15h6 M9 18h4"],
-["School Purchase","Manage school purchasing and supplies.","https://hasani-school-purchase.pages.dev/","#e99a00","M2 9l10-5 10 5-10 5z M6 12v5l6 3 6-3v-5 M22 9v8"],
-["Quotation","Create, track and manage customer quotations.","https://hbquo.pages.dev/","#008b9c","M5 3h9l5 5v13H5z M14 3v6h5 M8 12h8 M8 16h8"],
-["Order System","Process customer orders and track fulfilment.","https://hasani-orders.pages.dev/","#d51c2c","M2 3h3l3 13h12l2-10H6 M9 20h.1 M19 20h.1"],
-["Uniform Tracker","Manage uniform stock, sizes and branch inventory.","https://hbuni.pages.dev/","#9220c8","M8 3l4 3 4-3 6 4-3 5-3-2v11H8V10l-3 2-3-5z"],
-["Company Asset System","Track and manage company assets and equipment.","https://hbasets.pages.dev/","#552ad5","M12 2l5 3v6l-5 3-5-3V5z M7 11l-5 3v6l5 3 5-3v-6 M17 11l5 3v6l-5 3-5-3"],
-["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://hbfleet.pages.dev/","#008c42","M2 5h13v13H2z M15 10h4l3 4v4h-7 M5 18a2 2 0 1 0 4 0 M16 18a2 2 0 1 0 4 0"]
-];
-document.querySelector("#apps").innerHTML=apps.map(([name,desc,url,accent,path],i)=>'<article class="card"><img class="preview" src="assets/app'+i+'.webp" alt="'+name+' login screen" loading="eager"><div class="symbol" style="--accent:'+accent+'"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></div><h2>'+name+'</h2><p>'+desc+'</p><a href="'+url+'" aria-label="Launch '+name+'">LAUNCH <span>›</span></a></article>').join("");
-function tick(){const n=new Date(),z="Asia/Kuala_Lumpur";document.querySelector("#date").textContent=new Intl.DateTimeFormat("en-MY",{timeZone:z,weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(n);document.querySelector("#time").textContent=new Intl.DateTimeFormat("en-MY",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}).format(n)+" MYT"}tick();setInterval(tick,1000);
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b2e63">
+  <title>Hasani Digital Workspace v3.1</title>
+  <style>
+    :root{
+      --navy:#08285d;
+      --navy-2:#0e3f82;
+      --gold:#ffcc00;
+      --text:#0a1738;
+      --muted:#41506f;
+      --panel:rgba(255,255,255,.88);
+      --shadow:0 20px 42px rgba(4,24,68,.22);
+      --shadow-soft:0 10px 26px rgba(6,22,58,.18);
+      --radius:28px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+
+    body{
+      font-family:Arial,Helvetica,sans-serif;
+      color:var(--text);
+      background:#0c2b59;
+      position:relative;
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      z-index:-3;
+      background:
+        linear-gradient(180deg,rgba(7,28,66,.56),rgba(11,46,99,.68) 52%,rgba(8,31,71,.75)),
+        url("assets/background.webp") center/cover no-repeat;
+      transform:scale(1.02);
+    }
+
+    body::after{
+      content:"";
+      position:fixed;
+      inset:0;
+      z-index:-2;
+      background:
+        radial-gradient(circle at 15% 22%, rgba(255,255,255,.18), transparent 26%),
+        radial-gradient(circle at 82% 14%, rgba(255,204,0,.16), transparent 18%),
+        radial-gradient(circle at 50% 100%, rgba(255,204,0,.14), transparent 28%);
+      pointer-events:none;
+    }
+
+    .glow-band{
+      position:fixed;
+      inset:auto 0 20%;
+      height:150px;
+      background:linear-gradient(90deg,transparent,rgba(255,204,0,.22),transparent);
+      filter:blur(18px);
+      z-index:-1;
+      pointer-events:none;
+    }
+
+    main{
+      width:min(1500px,100%);
+      min-height:100dvh;
+      margin:0 auto;
+      padding:0 clamp(16px,2.8vw,40px) 34px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      position:relative;
+    }
+
+    header{
+      position:relative;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      min-height:105px;
+    }
+
+    .brand{
+      width:min(420px,76vw);
+      background:linear-gradient(180deg,#ffffff,#f6f8fd);
+      border:1px solid rgba(255,255,255,.95);
+      border-top:0;
+      border-radius:0 0 34px 34px;
+      box-shadow:0 16px 32px rgba(6,22,58,.28), inset 0 -5px 0 rgba(255,204,0,.96);
+      padding:14px 28px 16px;
+      display:grid;
+      place-items:center;
+    }
+
+    .brand img{
+      width:100%;
+      height:auto;
+      display:block;
+    }
+
+    .clock{
+      position:absolute;
+      right:0;
+      top:14px;
+      min-width:176px;
+      color:#fff;
+      background:linear-gradient(180deg,rgba(13,53,111,.92),rgba(7,34,82,.93));
+      border:1px solid rgba(203,225,255,.65);
+      border-radius:16px;
+      box-shadow:var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,.18);
+      padding:11px 14px;
+      text-align:right;
+      font-size:clamp(12px,.95vw,15px);
+      font-weight:700;
+      backdrop-filter:blur(10px);
+      font-variant-numeric:tabular-nums;
+    }
+
+    .clock time{
+      display:block;
+      font-size:clamp(16px,1.25vw,22px);
+      letter-spacing:.02em;
+    }
+
+    .hero{
+      text-align:center;
+      color:#fff;
+      padding-top:2px;
+    }
+
+    .hero h1{
+      margin:0;
+      font-size:clamp(34px,4.1vw,64px);
+      line-height:1.02;
+      font-weight:800;
+      letter-spacing:-.04em;
+      text-shadow:0 3px 14px rgba(0,0,0,.22);
+    }
+
+    .hero strong{
+      color:var(--gold);
+      text-shadow:0 2px 0 rgba(123,84,0,.25),0 8px 22px rgba(255,196,0,.24);
+    }
+
+    .hero p{
+      margin:10px auto 0;
+      max-width:900px;
+      font-size:clamp(15px,1.3vw,24px);
+      font-style:italic;
+      color:rgba(255,255,255,.95);
+      letter-spacing:.01em;
+      text-shadow:0 2px 5px rgba(0,0,0,.18);
+    }
+
+    .apps{
+      display:grid;
+      grid-template-columns:repeat(12,minmax(0,1fr));
+      gap:18px;
+      align-content:start;
+      padding-top:4px;
+      flex:1;
+    }
+
+    .card{
+      grid-column:span 3;
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      background:linear-gradient(180deg,var(--panel),rgba(245,248,253,.92));
+      border:1px solid rgba(255,255,255,.72);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.65);
+      backdrop-filter:blur(11px);
+      overflow:hidden;
+      position:relative;
+      isolation:isolate;
+      transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+      min-height:285px;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:0 0 auto;
+      height:6px;
+      background:linear-gradient(90deg,rgba(255,255,255,.65),var(--accent),rgba(255,255,255,.65));
+      opacity:.92;
+    }
+
+    .card::after{
+      content:"";
+      position:absolute;
+      inset:auto 16px 16px;
+      height:1px;
+      background:linear-gradient(90deg,transparent,rgba(11,40,87,.14),transparent);
+    }
+
+    .card:hover{
+      transform:translateY(-4px);
+      box-shadow:0 24px 46px rgba(4,24,68,.28);
+      border-color:rgba(255,255,255,.95);
+    }
+
+    .card:nth-child(n+5){
+      grid-column:span 4;
+    }
+
+    .media{
+      padding:14px 14px 0;
+    }
+
+    .preview-wrap{
+      position:relative;
+      height:118px;
+      border-radius:20px;
+      overflow:hidden;
+      background:
+        linear-gradient(135deg,rgba(255,255,255,.78),rgba(233,240,248,.78)),
+        linear-gradient(90deg,rgba(23,71,145,.06),rgba(255,204,0,.08));
+      border:1px solid rgba(211,223,238,.92);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+    }
+
+    .preview-wrap::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 45%,rgba(255,255,255,.12));
+      pointer-events:none;
+    }
+
+    .preview{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+      position:relative;
+      z-index:1;
+      padding:0 8px;
+    }
+
+    .content{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      text-align:center;
+      padding:0 18px 18px;
+    }
+
+    .symbol{
+      width:54px;
+      height:54px;
+      margin-top:-13px;
+      position:relative;
+      background:linear-gradient(160deg,rgba(255,255,255,.38),transparent 52%),var(--accent);
+      border:2px solid rgba(255,255,255,.94);
+      border-radius:16px;
+      box-shadow:0 8px 16px rgba(10,24,58,.16), inset 0 1px 0 rgba(255,255,255,.38);
+      display:grid;
+      place-items:center;
+      flex:none;
+    }
+
+    .symbol svg{
+      width:62%;
+      height:62%;
+    }
+
+    h2{
+      margin:14px 0 8px;
+      font-size:clamp(19px,1.6vw,31px);
+      line-height:1.08;
+      color:#081a4a;
+      letter-spacing:-.04em;
+    }
+
+    .card p{
+      margin:0;
+      font-size:clamp(14px,1vw,18px);
+      line-height:1.34;
+      color:var(--muted);
+      flex:1;
+      max-width:95%;
+    }
+
+    .card a{
+      margin-top:18px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:14px;
+      min-width:152px;
+      padding:11px 22px;
+      border-radius:999px;
+      border:1px solid rgba(9,36,102,.28);
+      text-decoration:none;
+      font-size:clamp(13px,.95vw,16px);
+      font-weight:800;
+      letter-spacing:.08em;
+      color:#fff;
+      background:linear-gradient(180deg,var(--navy-2),var(--navy));
+      box-shadow:0 12px 20px rgba(7,34,82,.18), inset 0 1px 0 rgba(255,255,255,.16);
+      transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+
+    .card a span{
+      font-size:1.24em;
+      line-height:1;
+      transform:translateY(-1px);
+    }
+
+    .card a:hover,
+    .card a:focus-visible{
+      transform:translateY(-1px);
+      box-shadow:0 14px 24px rgba(7,34,82,.24);
+      filter:brightness(1.04);
+    }
+
+    .wave{
+      position:absolute;
+      left:0;
+      bottom:0;
+      width:100%;
+      height:42px;
+      z-index:-1;
+      pointer-events:none;
+    }
+
+    @media (max-width:1200px){
+      .apps{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .card,.card:nth-child(n+5){grid-column:span 1}
+      .clock{position:static;text-align:center;margin-top:10px}
+      header{flex-wrap:wrap;gap:10px}
+    }
+
+    @media (max-width:700px){
+      main{padding:0 14px 28px;gap:14px}
+      .brand{width:min(360px,88vw);padding:12px 18px 14px}
+      .hero h1{font-size:clamp(28px,10vw,46px)}
+      .hero p{line-height:1.45}
+      .apps{grid-template-columns:1fr;gap:16px}
+      .preview-wrap{height:132px}
+      .card{min-height:unset}
+      .content{padding:0 16px 18px}
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-band"></div>
+
+  <main>
+    <header>
+      <div class="brand">
+        <img src="assets/logo.webp" alt="Hasani Books logo">
+      </div>
+      <div class="clock">
+        <span id="date"></span>
+        <time id="time"></time>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Hasani <strong>Digital Workspace</strong> v3.0</h1>
+      <p>A Centralized Platform for All Hasani Business Applications</p>
+    </section>
+
+    <section class="apps" id="apps" aria-label="Business applications"></section>
+
+    <svg class="wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 Q360 65 720 26 T1440 12 V50H0Z" fill="#08285d"/>
+      <path d="M0 12 Q360 65 720 26 T1440 12" stroke="#ffca00" stroke-width="5" fill="none"/>
+    </svg>
+  </main>
+
+  <script>
+    const apps = [
+      ["PO Tracker","Monitor and manage purchase orders efficiently.","https://hasani-po-tracker.pages.dev/","#0749d6","M6 4h12v17H6z M9 3h6v4H9z M9 11h6 M9 15h6 M9 18h4"],
+      ["School Purchase","Manage school purchasing and supplies.","https://hasani-school-purchase.pages.dev/","#e99a00","M2 9l10-5 10 5-10 5z M6 12v5l6 3 6-3v-5 M22 9v8"],
+      ["Quotation","Create, track and manage customer quotations.","https://hbquo.pages.dev/","#008b9c","M5 3h9l5 5v13H5z M14 3v6h5 M8 12h8 M8 16h8"],
+      ["Order System","Process customer orders and track fulfilment.","https://hasani-orders.pages.dev/","#d51c2c","M2 3h3l3 13h12l2-10H6 M9 20h.1 M19 20h.1"],
+      ["Uniform Tracker","Manage uniform stock, sizes and branch inventory.","https://hbuni.pages.dev/","#9220c8","M8 3l4 3 4-3 6 4-3 5-3-2v11H8V10l-3 2-3-5z"],
+      ["Company Asset System","Track and manage company assets and equipment.","https://hbasets.pages.dev/","#552ad5","M12 2l5 3v6l-5 3-5-3V5z M7 11l-5 3v6l5 3 5-3v-6 M17 11l5 3v6l-5 3-5-3"],
+      ["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://hbfleet.pages.dev/","#008c42","M2 5h13v13H2z M15 10h4l3 4v4h-7 M5 18a2 2 0 1 0 4 0 M16 18a2 2 0 1 0 4 0"]
+    ];
+
+    document.querySelector("#apps").innerHTML = apps.map(([name, desc, url, accent, path], i) => `
+      <article class="card" style="--accent:${accent}">
+        <div class="media">
+          <div class="preview-wrap">
+            <img class="preview" src="assets/app${i}.webp" alt="${name} login screen" loading="lazy">
+          </div>
+        </div>
+        <div class="content">
+          <div class="symbol">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="${path}"/>
+            </svg>
+          </div>
+          <h2>${name}</h2>
+          <p>${desc}</p>
+          <a href="${url}" aria-label="Launch ${name}">LAUNCH <span>›</span></a>
+        </div>
+      </article>
+    `).join("");
+
+    function tick(){
+      const n = new Date();
+      const z = "Asia/Kuala_Lumpur";
+
+      document.querySelector("#date").textContent =
+        new Intl.DateTimeFormat("en-MY", {
+          timeZone:z,
+          weekday:"short",
+          day:"numeric",
+          month:"short",
+          year:"numeric"
+        }).format(n);
+
+      document.querySelector("#time").textContent =
+        new Intl.DateTimeFormat("en-MY", {
+          timeZone:z,
+          hour:"2-digit",
+          minute:"2-digit",
+          second:"2-digit",
+          hour12:true
+        }).format(n) + " MYT";
+    }
+
+    tick();
+    setInterval(tick,1000);
+  </script>
+</body>
+</html>
