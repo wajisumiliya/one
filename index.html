@@ -178,7 +178,7 @@
       box-shadow:0 24px 46px rgba(4,24,68,.28);
       border-color:rgba(255,255,255,.95);
     }
-    .card:nth-child(n+5){grid-column:span 4}
+    .card:nth-child(n+5){grid-column:span 3}
     .media{
       padding:14px 14px 0;
     }
@@ -410,14 +410,15 @@
       ["Order System","Process customer orders and track fulfilment.","https://hasani-orders.pages.dev/","#d51c2c","M2 3h3l3 13h12l2-10H6 M9 20h.1 M19 20h.1"],
       ["Uniform Tracker","Manage uniform stock, sizes and branch inventory.","https://hbuni.pages.dev/","#9220c8","M8 3l4 3 4-3 6 4-3 5-3-2v11H8V10l-3 2-3-5z"],
       ["Company Asset System","Track and manage company assets and equipment.","https://hbasets.pages.dev/","#552ad5","M12 2l5 3v6l-5 3-5-3V5z M7 11l-5 3v6l5 3 5-3v-6 M17 11l5 3v6l-5 3-5-3"],
-      ["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://hbfleet.pages.dev/","#008c42","M2 5h13v13H2z M15 10h4l3 4v4h-7 M5 18a2 2 0 1 0 4 0 M16 18a2 2 0 1 0 4 0"]
+      ["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://hbfleet.pages.dev/","#008c42","M2 5h13v13H2z M15 10h4l3 4v4h-7 M5 18a2 2 0 1 0 4 0 M16 18a2 2 0 1 0 4 0"],
+      ["Hasani Books Payroll","Manage employee attendance, payroll and payslips.","https://hasanihub.onrender.com/","#2463c6","M3 7h18v14H3z M7 7V4h10v3 M7 12h4 M7 16h3 M15 12h3 M15 16h3"]
     ];
 
     document.querySelector("#apps").innerHTML = apps.map(([name, desc, url, accent, path], i) => `
       <article class="card" style="--accent:${accent};--order:${i}">
         <div class="media">
           <div class="preview-wrap">
-            <img class="preview" src="assets/app${i}.webp" alt="${name} login screen" loading="lazy">
+            <img class="preview" src="assets/app${i}.${i === 7 ? "svg" : "webp"}" alt="${name} login screen" loading="lazy">
           </div>
         </div>
         <div class="content">
