@@ -406,6 +406,25 @@
       .card h2{margin:3px 0}
       .card a{margin-top:clamp(4px,.7vh,8px)}
     }
+
+    /* Animated live-sized login-screen screenshot on hover (desktop only) */
+    .hover-preview{
+      position:fixed;z-index:1000;
+      left:50%;top:50%;transform:translate(-50%,-46%) scale(.95);
+      width:min(690px,74vw);max-height:82dvh;
+      pointer-events:none;opacity:0;visibility:hidden;
+      background:rgba(9,30,68,.94);padding:10px;
+      border:1px solid rgba(255,255,255,.62);border-radius:20px;
+      box-shadow:0 26px 90px rgba(0,9,30,.65),0 0 0 100vmax rgba(4,15,41,.26);
+      -webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px);
+      transition:opacity .22s ease,transform .26s ease,visibility .22s;
+    }
+    .hover-preview.active{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+    .hover-preview .hover-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 9px 12px;color:#fff;font-weight:700;font-size:15px}
+    .hover-preview .hover-tag{font-size:11px;letter-spacing:.1em;color:#b7d8ff;font-weight:700}
+    .hover-preview img{display:block;width:100%;height:auto;max-height:calc(82dvh - 70px);object-fit:contain;border-radius:12px;background:rgba(255,255,255,.12)}
+    @media(hover:none),(pointer:coarse){.hover-preview{display:none!important}}
+    @media(prefers-reduced-motion:reduce){.hover-preview{transition:none}}
   </style>
 </head>
 <body>
@@ -417,6 +436,7 @@
     </header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
+    <div class="hover-preview" id="hover-preview" aria-hidden="true"><div class="hover-top"><span id="hover-title"></span><span class="hover-tag">LOGIN SCREEN PREVIEW</span></div><img id="hover-image" alt=""></div>
 
     <svg class="wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 12 Q360 65 720 26 T1440 12 V50H0Z" fill="#08285d"/>
@@ -455,6 +475,36 @@
         </div>
       </article>
     `).join("");
+
+
+    // Preview the actual supplied screenshot when hovering over any app card.
+    // Only a screenshot is shown; the live login page opens through Launch.
+    const hoverPanel = document.getElementById("hover-preview");
+    const hoverImage = document.getElementById("hover-image");
+    const hoverTitle = document.getElementById("hover-title");
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.querySelectorAll("#apps .card").forEach((card, index) => {
+        let timer;
+        card.addEventListener("mouseenter", () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            hoverTitle.textContent = apps[index][0];
+            const thumbnail = card.querySelector(".preview");
+            hoverImage.src = thumbnail.currentSrc || thumbnail.src;
+            hoverImage.alt = apps[index][0] + " login screen preview";
+            hoverPanel.classList.add("active");
+          }, 240);
+        });
+        card.addEventListener("mouseleave", () => {
+          clearTimeout(timer);
+          hoverPanel.classList.remove("active");
+        });
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") hoverPanel.classList.remove("active");
+      });
+      window.addEventListener("blur", () => hoverPanel.classList.remove("active"));
+    }
 
     function tick(){
       const n = new Date();
