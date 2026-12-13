@@ -806,7 +806,7 @@
 
     // Public data may come from a separately deployed backend. Static defaults remain usable offline.
     const defaultApps=apps.slice();
-    const apiBase=String(window.HASANI_API_BASE||"").replace(/\\/$/,"");
+    const apiBase=String(window.HASANI_API_BASE||"").replace(/\/$/,"");
     const originalPaths=apps.map(item=>item[4]);
     const hoverPanel=document.getElementById("hover-preview");
     const hoverImage=document.getElementById("hover-image");
@@ -814,7 +814,7 @@
     const appRoot=document.querySelector("#apps");
     const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const safeURL=v=>{try{const u=new URL(v);return u.protocol==="https:"?u.href:"#"}catch{return "#"}};
-    const safeImage=v=>/^assets\\/[a-zA-Z0-9._-]+\\.(webp|png|jpg|jpeg|svg)$/.test(String(v))?v:"assets/app0.webp";
+    const safeImage=v=>/^assets\/[a-zA-Z0-9._-]+\.(webp|png|jpg|jpeg|svg)$/.test(String(v))?v:"assets/app0.webp";
     function appIcon(index){return originalPaths[index]||"M4 4h16v16H4z M8 9h8 M8 13h8"}
     function renderApps(records){
       apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(i),a.image,a.id]);
@@ -881,7 +881,7 @@
       }
     }
     async function loadPublic(){
-      if(!/^https:\\/\\/[^/]+/i.test(apiBase))return;
+      if(!/^https:\/\/[^/]+/i.test(apiBase))return;
       try{
         const response=await fetch(apiBase+"/api/public",{cache:"no-store",signal:AbortSignal.timeout(9000)});
         if(!response.ok)throw Error("Not ready");
