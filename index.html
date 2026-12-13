@@ -1007,13 +1007,127 @@
     @media(prefers-reduced-motion:reduce){
       .card .preview{transition:none!important}
     }
+
+    /* Approved slow corporate celebration — strictly background only. */
+    main{isolation:isolate}
+    .celebration-layer{
+      position:absolute;inset:0;overflow:hidden;
+      z-index:0;pointer-events:none;contain:paint;
+    }
+    main>header,main>.apps{position:relative;z-index:2}
+    .celebration-glow{
+      position:absolute;inset:0;opacity:.32;
+      background:radial-gradient(ellipse at 5% 10%,rgba(255,205,91,.23),transparent 29%),
+                 radial-gradient(ellipse at 95% 12%,rgba(255,197,87,.19),transparent 28%),
+                 radial-gradient(ellipse at 50% 105%,rgba(244,175,51,.26),transparent 38%);
+      animation:celebrationBreath 24s ease-in-out infinite alternate;
+    }
+    .celebration-burst{
+      position:absolute;top:7%;
+      width:clamp(95px,17vw,380px);aspect-ratio:1;
+      opacity:0;
+      background:repeating-conic-gradient(from 7deg,transparent 0deg 10deg,rgba(255,218,126,.68) 10.4deg 11.2deg,transparent 11.6deg 22deg);
+      -webkit-mask-image:radial-gradient(circle,transparent 0 13%,#000 19% 20%,transparent 23% 29%,#000 37% 42%,transparent 57%);
+      mask-image:radial-gradient(circle,transparent 0 13%,#000 19% 20%,transparent 23% 29%,#000 37% 42%,transparent 57%);
+      filter:drop-shadow(0 0 11px rgba(255,210,114,.55));
+      animation:celebrationBurst 22s ease-in-out infinite;
+    }
+    .burst-left{left:2%}
+    .burst-right{right:2%;animation-delay:-11s;transform:rotate(12deg)}
+    .celebration-particles{position:absolute;inset:0;overflow:hidden}
+    .celebration-particles i{
+      position:absolute;top:-5%;left:var(--x);
+      width:var(--sz);height:calc(var(--sz)*2.3);
+      border-radius:2px;
+      background:linear-gradient(135deg,#fff2b7,#d7a33d 65%,#ffe6a0);
+      opacity:0;transform:translate3d(0,0,0) rotate(0deg);
+      animation:celebrationFall var(--dur) linear infinite;
+      animation-delay:var(--delay);
+      will-change:transform;
+    }
+    .celebration-ribbon{
+      position:absolute;left:-10%;right:-10%;bottom:-9%;height:20%;
+      opacity:.4;transform:skewY(-1deg);
+      border-top:2px solid rgba(255,202,84,.66);
+      border-radius:50% 50% 0 0;
+      box-shadow:0 -9px 32px rgba(255,208,99,.21),0 -3px 9px rgba(255,211,120,.24);
+      animation:celebrationRibbon 26s ease-in-out infinite alternate;
+    }
+    .celebration-balloons{
+      position:absolute;top:17%;width:clamp(24px,4.5vw,94px);height:25%;
+      opacity:.29;animation:celebrationFloat 25s ease-in-out infinite alternate;
+    }
+    .balloons-left{left:-2.4%}
+    .balloons-right{right:-2.4%;animation-delay:-11s}
+    .celebration-balloons i{
+      position:absolute;left:0;top:0;display:block;
+      width:85%;height:42%;border-radius:51% 49% 49% 51% / 55% 55% 43% 45%;
+      background:radial-gradient(ellipse at 32% 22%,rgba(255,255,255,.75),transparent 30%),
+        linear-gradient(130deg,#ffe7a0,#bd8123);
+      box-shadow:inset -5px -7px 8px rgba(78,49,6,.15);
+    }
+    .celebration-balloons i+ i{top:25%;left:35%;background:radial-gradient(ellipse at 32% 22%,rgba(255,255,255,.58),transparent 30%),linear-gradient(135deg,#3d75b9,#052d72)}
+    .workspace-tagline{
+      position:absolute;z-index:3;
+      right:clamp(170px,13.7vw,510px);top:46%;
+      transform:translateY(-50%);
+      font-family:Arial,Helvetica,sans-serif;
+      color:#fff;font-size:clamp(11px,.9vw,29px);
+      font-weight:900;letter-spacing:.12em;
+      text-shadow:0 2px 9px rgba(3,22,66,.75);
+      white-space:nowrap;pointer-events:none;
+    }
+    .workspace-tagline span{color:#ffd055}
+    @keyframes celebrationBreath{0%{opacity:.2;transform:scale(1)}100%{opacity:.38;transform:scale(1.09)}}
+    @keyframes celebrationBurst{
+      0%,10%,48%,100%{opacity:0;scale:.7}
+      17%{opacity:.20;scale:1}
+      25%{opacity:.14;scale:1.14}
+      35%{opacity:0;scale:1.25}
+    }
+    @keyframes celebrationFall{
+      0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0deg)}
+      9%{opacity:.55}
+      85%{opacity:.38}
+      100%{opacity:0;transform:translate3d(var(--drift),110vh,0) rotate(390deg)}
+    }
+    @keyframes celebrationRibbon{
+      0%{transform:translateX(-2%) skewY(-1deg);opacity:.26}
+      100%{transform:translateX(2%) skewY(1deg);opacity:.48}
+    }
+    @keyframes celebrationFloat{
+      0%{transform:translateY(-5px) rotate(-3deg)}
+      100%{transform:translateY(25px) rotate(4deg)}
+    }
+    @media(max-width:899px),(max-aspect-ratio:5/6){
+      .workspace-tagline{
+        left:50%;right:auto;top:86%;transform:translateX(-50%);
+        font-size:clamp(7px,1.75vw,13px);letter-spacing:.07em;
+      }
+      .celebration-balloons{opacity:.12}
+      .celebration-burst{opacity:0;animation:none}
+      .celebration-ribbon{opacity:.23}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .celebration-layer *{animation:none!important}
+      .celebration-burst,.celebration-particles{display:none}
+    }
   </style>
 </head>
 <body>
   <div class="glow-band"></div>
   <main>
+    <div class="celebration-layer" aria-hidden="true">
+      <div class="celebration-glow"></div>
+      <div class="celebration-burst burst-left"></div>
+      <div class="celebration-burst burst-right"></div>
+      <div class="celebration-balloons balloons-left"><i></i><i></i></div>
+      <div class="celebration-balloons balloons-right"><i></i><i></i></div>
+      <div class="celebration-ribbon"></div>
+      <div class="celebration-particles" id="celebration-particles"></div>
+    </div>
     <header>
-      <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div>
+      <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div><div class="workspace-tagline" aria-label="One Work Space">ONE <span>WORK SPACE</span></div>
       <div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div>
       <div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div>
     </header>
@@ -1262,6 +1376,22 @@
       });
       document.addEventListener("fullscreenchange",syncKioskButton);
       syncKioskButton();
+    }
+
+    // Deterministic, low-density celebratory particles; no tracking or extra dependencies.
+    const particlesRoot=document.getElementById("celebration-particles");
+    if(particlesRoot && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const fragment=document.createDocumentFragment();
+      for(let i=0;i<22;i++){
+        const p=document.createElement("i");
+        p.style.setProperty("--x",((i*47+13)%99)+"%");
+        p.style.setProperty("--sz",(2+(i%3))+"px");
+        p.style.setProperty("--dur",(24+(i%9)*3)+"s");
+        p.style.setProperty("--delay",(-i*2.4)+"s");
+        p.style.setProperty("--drift",(((i*17)%65)-32)+"px");
+        fragment.append(p);
+      }
+      particlesRoot.append(fragment);
     }
 
     let installPrompt=null;
