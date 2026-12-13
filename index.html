@@ -798,6 +798,11 @@
     }
     .recent-access{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.16}
     @media(max-width:700px){.recent-access{gap:1px;max-width:67%}.recent-access span{white-space:nowrap}}
+    /* Small kiosk toggle, matching existing toolbar styling. */
+    .kiosk-toggle{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+    .kiosk-toggle[hidden]{display:none!important}
+    .kiosk-toggle svg{width:17px;height:17px;display:block}
+    @media(max-width:700px){.kiosk-toggle svg{width:13px;height:13px}}
   </style>
 </head>
 <body>
@@ -806,7 +811,7 @@
     <header>
       <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div>
       <div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div>
-      <div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button></div>
+      <div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div>
     </header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
@@ -1023,6 +1028,36 @@
     if(presenceEnabled){
       refreshOnlineCount();
       setInterval(refreshOnlineCount,15000);
+    }
+
+    // Browser-managed fullscreen: no forced locking or automatic entry.
+    // The button only appears when the Fullscreen API is available.
+    const kioskToggle=document.getElementById("kiosk-toggle");
+    const supportsFullscreen=typeof document.documentElement.requestFullscreen==="function"&&
+                             typeof document.exitFullscreen==="function";
+    if(supportsFullscreen){
+      kioskToggle.hidden=false;
+      function syncKioskButton(){
+        const active=Boolean(document.fullscreenElement);
+        kioskToggle.setAttribute("aria-pressed",String(active));
+        kioskToggle.setAttribute("aria-label",active?"Exit full screen":"Enter full screen");
+        kioskToggle.title=active?"Exit full-screen mode (Esc)":"Enter full-screen mode (Esc to exit)";
+        kioskToggle.querySelector(".kiosk-icon").innerHTML=active
+          ? '<path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/>'
+          : '<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>';
+      }
+      kioskToggle.addEventListener("click",async()=>{
+        try{
+          if(document.fullscreenElement)await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen({navigationUI:"hide"});
+        }catch(err){
+          console.warn("Browser could not change full-screen mode:",err);
+          kioskToggle.title="Full-screen mode was blocked by this browser";
+        }
+        syncKioskButton();
+      });
+      document.addEventListener("fullscreenchange",syncKioskButton);
+      syncKioskButton();
     }
 
     let installPrompt=null;
