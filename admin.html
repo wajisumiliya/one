@@ -35,6 +35,20 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid #ffffff22}
 <form id="login-form"><label>Admin password <input id="pass" type="password" required minlength="12" autocomplete="current-password" style="max-width:360px"></label>
 <div class="form-actions"><button type="submit">Sign in</button></div></form></section>
 <div id="workspace" class="hidden">
+<section class="panel" id="live-online-panel" aria-label="Live online sessions">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:13px;color:#c6daf7;font-weight:700;letter-spacing:.05em">LIVE WORKSPACE ACTIVITY</div>
+      <div style="display:flex;align-items:baseline;gap:13px;margin-top:8px">
+        <strong id="online-count" style="font-size:clamp(38px,5vw,56px);line-height:1;font-variant-numeric:tabular-nums">—</strong>
+        <span>Active sessions now</span>
+      </div>
+      <p class="small">Browser tabs active within the last 65 seconds. This is not a count of distinct people or users signed in to other applications.</p>
+    </div>
+    <button id="refresh-online" class="secondary" type="button">Refresh count</button>
+  </div>
+  <p id="online-updated" class="small" role="status" aria-live="polite"></p>
+</section>
 <section class="panel"><div class="form-actions" style="justify-content:space-between"><h2>Manage applications</h2><button class="secondary" id="logout" type="button">Log out</button></div>
 <p class="small">Changes are stored in PostgreSQL and appear on the public dashboard after refresh. Uploaded screenshots must be placed in the repository's assets folder.</p>
 <div id="app-list" class="list"></div>
@@ -120,8 +134,21 @@ async function refreshReports(){
  renderTable("report-apps",["Application","Launches"],r.by_app.map(x=>[x.title,x.launches]));
  renderTable("report-days",["Date (UTC)","Launches"],r.by_day.map(x=>[String(x.day).slice(0,10),x.launches]));
 }
+async function refreshOnline(){
+ if(!token)return;
+ try{
+  const data=await request("/api/admin/online");
+  $("online-count").textContent=Number(data.active_sessions).toLocaleString();
+  $("online-updated").textContent="Updated "+new Date(data.measured_at).toLocaleTimeString()+" · Automatic refresh every 15 seconds";
+ }catch(error){
+  $("online-count").textContent="—";
+  $("online-updated").textContent="Cannot load online count: "+error.message;
+ }
+}
+setInterval(()=>{if(token && !$("workspace").classList.contains("hidden"))refreshOnline()},15000);
+$("refresh-online").addEventListener("click",refreshOnline);
 async function bootstrap(){
- try{await Promise.all([refreshApps(),refreshAnnouncements(),refreshReports()]);show("workspace");info("Super Admin connected to PostgreSQL-backed API")}
+ try{await Promise.all([refreshApps(),refreshAnnouncements(),refreshReports(),refreshOnline()]);show("workspace");info("Super Admin connected to PostgreSQL-backed API")}
  catch(e){info(e.message)}
 }
 $("login-form").addEventListener("submit",async e=>{
