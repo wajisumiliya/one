@@ -897,7 +897,7 @@
         const response=await fetch(apiBase+"/api/public",{cache:"no-store",signal:AbortSignal.timeout(9000)});
         if(!response.ok)throw Error("Not ready");
         const data=await response.json();
-        if(Array.isArray(data.apps)&&data.apps.length){
+        if(Array.isArray(data.apps)){
           renderApps(data.apps);
           if(Array.isArray(data.status))renderStatus(data.status);
         }
