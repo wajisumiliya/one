@@ -837,6 +837,7 @@
     const originalPaths=apps.map(item=>item[4]);
     const iconByImage=new Map(originalPaths.map((path,i)=>["assets/app"+i+".webp",path]));
     let page=0,visibleApps=[],lastStatus=[];
+    let recentActivity=new Map();
     const hoverPanel=document.getElementById("hover-preview");
     const hoverImage=document.getElementById("hover-image");
     const hoverTitle=document.getElementById("hover-title");
@@ -957,7 +958,6 @@
     window.addEventListener("pagehide",leavePresence);
 
     // Recently opened applications (not a measurement of authenticated users inside external sites).
-    let recentActivity=new Map();
     function renderRecentActivity(){
       appRoot.querySelectorAll(".recent-access").forEach(node=>node.remove());
       for(const [i,card] of [...appRoot.querySelectorAll(".card")].entries()){
