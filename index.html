@@ -684,6 +684,65 @@
       .card h2{text-shadow:0 2px 5px rgba(2,12,34,.95)}
       .card p{text-shadow:0 1px 4px rgba(2,12,34,.95)}
     }
+
+    /* Approved enhancement set: spotlight, consistent previews, entrance sequence */
+    .brand{
+      animation:workspaceLogoIn .65s cubic-bezier(.22,.8,.22,1) both;
+    }
+    .clock{animation:workspaceFadeIn .55s .22s both}
+    .apps>.card{
+      animation:workspaceTileIn .62s cubic-bezier(.22,.8,.22,1) both;
+      animation-delay:calc(.3s + var(--order,0)*75ms);
+      transition:transform .28s ease,opacity .28s ease,filter .28s ease;
+    }
+    /* Equal screenshot frames, without adding any card border or solid backing */
+    .card .media{display:flex;align-items:center;justify-content:center}
+    .card .preview-wrap{
+      display:flex;align-items:center;justify-content:center;
+      width:100%;height:100%;margin:auto;
+      overflow:visible;
+    }
+    .card .preview{
+      width:100%;height:100%;
+      object-fit:contain;object-position:center;
+      filter:drop-shadow(0 6px 11px rgba(0,16,45,.22));
+      transition:transform .33s cubic-bezier(.2,.75,.2,1),filter .33s ease;
+    }
+    @media(hover:hover) and (pointer:fine){
+      .apps:hover>.card:not(:hover):not(:focus-within){
+        opacity:.67;
+        filter:brightness(.77) saturate(.84);
+      }
+      .apps>.card:hover,.apps>.card:focus-within{
+        opacity:1;filter:brightness(1.12) saturate(1.08);
+        transform:translateY(-3px);
+      }
+      .apps>.card:hover .preview,.apps>.card:focus-within .preview{
+        transform:translateY(-3px) scale(1.065);
+        filter:drop-shadow(0 10px 17px rgba(0,17,48,.45));
+      }
+    }
+    @keyframes workspaceLogoIn{
+      from{opacity:0;transform:translateY(-12px) scale(.97)}
+      to{opacity:1;transform:translateY(0) scale(1)}
+    }
+    @keyframes workspaceFadeIn{
+      from{opacity:0;transform:translateY(-5px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    @keyframes workspaceTileIn{
+      from{opacity:0;transform:translateY(11px) scale(.985)}
+      to{opacity:1;transform:translateY(0) scale(1)}
+    }
+    /* Keep the existing compact two-column mobile grid visible and tappable. */
+    @media(max-width:700px){
+      .card .preview-wrap{overflow:visible}
+      .apps>.card{transition:none}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .brand,.clock,.apps>.card{animation:none!important;opacity:1!important}
+      .apps>.card,.card .preview{transition:none!important}
+    }
   </style>
 </head>
 <body>
