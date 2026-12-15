@@ -100,13 +100,20 @@ function admin(req,res,next) {
  try{const decoded=jwt.verify(h.slice(7),SECRET,{algorithms:["HS256"],issuer:"hasani-workspace"});if(decoded.role!=="admin")throw Error();next()}
  catch {res.status(401).json({error:"Session expired or invalid"})}
 }
-function sanitizeApp(v){
- if(!v||typeof v.title!=="string"||!v.title.trim()||v.title.length>100||
- typeof v.description!=="string"||v.description.length>300||
- !validUrl(v.url)||typeof v.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(v.color)||
- !validImage(v.image)||!Number.isInteger(v.sort_order)||v.sort_order<0||v.sort_order>999||
- typeof v.enabled!=="boolean")return null;
- return {title:v.title.trim(),description:v.description.trim(),url:v.url,color:v.color,image:v.image,sort_order:v.sort_order,enabled:v.enabled};
+function validateApp(v){
+ if(!v||typeof v.title!=="string"||!v.title.trim()||v.title.length>100)return {error:"Application name is required (maximum 100 characters)."};
+ if(typeof v.description!=="string"||v.description.length>300)return {error:"Description must be 300 characters or fewer."};
+ if(typeof v.url!=="string"||!validUrl(v.url)){
+   let hostname="";
+   try{hostname=new URL(v?.url).hostname.toLowerCase()}catch{}
+   if(hostname&&!safeAppHost(hostname))return {error:"Application domain is not allowed: "+hostname+". Add this verified public hostname to APP_ALLOWED_HOSTS in the Render backend environment."};
+   return {error:"Enter a complete HTTPS application URL with no embedded credentials or custom port."};
+ }
+ if(typeof v.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(v.color))return {error:"Accent colour must be a six-digit hex value."};
+ if(!validImage(v.image))return {error:"Screenshot path must be an assets/ filename ending in .webp, .png, .jpg, .jpeg or .svg."};
+ if(!Number.isInteger(v.sort_order)||v.sort_order<0||v.sort_order>999)return {error:"Display order must be a whole number from 0 to 999."};
+ if(typeof v.enabled!=="boolean")return {error:"Visible must be Yes or No."};
+ return {data:{title:v.title.trim(),description:v.description.trim(),url:v.url,color:v.color,image:v.image,sort_order:v.sort_order,enabled:v.enabled}};
 }
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true})}catch{res.status(503).json({ok:false})}});
 app.get("/api/public",async(req,res,next)=>{try{
@@ -171,12 +178,12 @@ app.post("/api/admin/login",(req,res)=>{
 });
 app.get("/api/admin/apps",admin,async(req,res,next)=>{try{res.json((await pool.query("SELECT * FROM apps ORDER BY sort_order,title")).rows)}catch(e){next(e)}});
 app.post("/api/admin/apps",admin,async(req,res,next)=>{try{
- const a=sanitizeApp(req.body);if(!a)return res.status(400).json({error:"Invalid application details"});
+ const validation=validateApp(req.body);if(validation.error)return res.status(400).json({error:validation.error});const a=validation.data;
  const id=randomUUID();const r=await pool.query("INSERT INTO apps(id,title,description,url,color,image,sort_order,enabled) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
  [id,a.title,a.description,a.url,a.color,a.image,a.sort_order,a.enabled]);res.status(201).json(r.rows[0]);
 }catch(e){next(e)}});
 app.put("/api/admin/apps/:id",admin,async(req,res,next)=>{try{
- const a=sanitizeApp(req.body);if(!a)return res.status(400).json({error:"Invalid application details"});
+ const validation=validateApp(req.body);if(validation.error)return res.status(400).json({error:validation.error});const a=validation.data;
  const q=await pool.query("UPDATE apps SET title=$2,description=$3,url=$4,color=$5,image=$6,sort_order=$7,enabled=$8 WHERE id=$1 RETURNING *",
  [req.params.id,a.title,a.description,a.url,a.color,a.image,a.sort_order,a.enabled]);
  if(!q.rowCount)return res.status(404).json({error:"Not found"});res.json(q.rows[0]);
