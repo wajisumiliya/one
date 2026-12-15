@@ -1,29 +1,19 @@
-const CACHE="hasani-workspace-shell-v2";
-const SHELL=["/","/index.html","/manifest.webmanifest","/assets/logo.webp","/assets/background.webp","/assets/app-icon.svg"];
-self.addEventListener("install",event=>{
- event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
-});
-self.addEventListener("activate",event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
-});
+// Cache only the workspace shell, never proxied applications or their assets.
+const CACHE="hasani-workspace-shell-v3";
+const SHELL=new Set(["/","/index.html","/manifest.webmanifest","/assets/logo.webp","/assets/background.webp","/assets/app-icon.svg"]);
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys()) if(key.startsWith("hasani-workspace-shell-")&&key!==CACHE) await caches.delete(key);
+ await self.clients.claim();
+})()));
 self.addEventListener("fetch",event=>{
- const req=event.request;
- const url=new URL(req.url);
- if(req.method!=="GET"||url.origin!==self.location.origin||url.pathname.startsWith("/api/"))return;
- // Never serve stale backend configuration; admin must read the latest deployed URL.
- if(url.pathname==="/config.js"){
-  event.respondWith(fetch(req,{cache:"no-store"}));
-  return;
- }
- if(req.mode==="navigate"){
-  event.respondWith(fetch(req).then(res=>{
-   if(res.ok){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(req,copy))}
+ const req=event.request,url=new URL(req.url);
+ if(req.method!=="GET"||url.origin!==self.location.origin||!SHELL.has(url.pathname))return;
+ event.respondWith((async()=>{
+  try{
+   const res=await fetch(req,{cache:"no-cache"});
+   if(res.ok){const cache=await caches.open(CACHE);await cache.put(req,res.clone());}
    return res;
-  }).catch(()=>caches.match(req).then(cached=>cached||caches.match("/index.html"))));
-  return;
- }
- event.respondWith(caches.match(req).then(cached=>cached||fetch(req).then(res=>{
-  if(res.ok){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(req,copy))}
-  return res;
- })));
+  }catch(error){const cached=await caches.match(req,{cacheName:CACHE});if(cached)return cached;throw error;}
+ })());
 });
