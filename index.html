@@ -1530,13 +1530,14 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
       const [x,y,w,h,sx,sy,sw,sh]=showroomScenes[index]||showroomScenes[0];
       const src=esc(index===0?"assets/po-mobile.png":safeImage(image));
       const screenId="screen-"+index;
+      const sceneHeight=index<4?221:206;
       const polygon=index===5?"577,502 832,490 805,654 543,641":index===6?"1030,490 1288,490 1280,623 1014,623":null;
       const matrix=index===5?"matrix(255 -12 -34 151 577 502)":"matrix(258 0 -16 133 1030 490)";
       const shape=polygon?'<polygon points="'+polygon+'"/>':'<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" rx="'+(index===0?5:0)+'"/>';
       const screen=polygon
         ? '<g clip-path="url(#'+screenId+')"><polygon points="'+polygon+'" fill="#101820"/><image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="'+matrix+'"/></g>'
         : '<g clip-path="url(#'+screenId+')"><rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="#101820"/><image href="'+src+'" x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="xMidYMid meet"/></g>';
-      return '<svg class="showroom-original" viewBox="'+[x,y,w,h].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><defs><clipPath id="'+screenId+'">'+shape+'</clipPath></defs><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/>'+screen+'</svg>';
+      return '<svg class="showroom-original" viewBox="'+[x,y,w,Math.min(h,sceneHeight)].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><defs><clipPath id="'+screenId+'">'+shape+'</clipPath></defs><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/><rect x="'+(x+23)+'" y="'+(index<4?334:674)+'" width="76" height="12" fill="#10243e"/>'+screen+'</svg>';
     }
     function renderApps(records){
       apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(a.image),a.image,a.id]);
