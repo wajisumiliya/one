@@ -1384,7 +1384,7 @@ body::before{background:linear-gradient(180deg,rgba(4,26,61,.20),rgba(4,28,65,.8
           </div></div>
           <div class="content"><div class="symbol"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="${esc(path)}"/></svg></div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>
-          <a class="card-hitarea" href="${esc(safeURL(url))}" aria-label="Open ${esc(name)} login page"></a>
+          <a class="card-hitarea" target="_blank" rel="noopener noreferrer" href="${esc(safeURL(url))}" aria-label="Open ${esc(name)} login page"></a>
         </article>`).join("");
       appRoot.querySelectorAll(".card").forEach((card,index)=>{
         const link=card.querySelector(".card-hitarea");
