@@ -1864,7 +1864,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
       const parts=Object.fromEntries(new Intl.DateTimeFormat("en-MY",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}).formatToParts(n).map(p=>[p.type,p.value]));
       for(const [id,value] of [["holo-hm",parts.hour+":"+parts.minute],["holo-sec",parts.second],["holo-period",parts.dayPeriod.toUpperCase()]]){const el=document.getElementById(id);if(el.textContent!==value){el.textContent=value;el.animate?.([{opacity:.55},{opacity:1}],{duration:180})}}
       document.querySelector(".holo-progress").style.setProperty("--seconds",Number(parts.second)/60*100+"%");
-      document.getElementById("hour-logo-fill").setAttribute("width",1535*(Number(parts.minute)*60+Number(parts.second))/3600);
+      document.getElementById("hour-logo-fill").setAttribute("width",1535*Number(parts.minute)/60);
     }
     tick();
     setInterval(tick,1000);
