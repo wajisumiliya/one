@@ -1223,6 +1223,22 @@ main>header{display:flex!important;align-items:center!important;justify-content:
 .card .preview-wrap{display:flex!important;align-items:center!important;justify-content:center!important}
 .card .preview{width:100%!important;height:100%!important;object-fit:contain!important;max-height:100%!important;aspect-ratio:auto!important}
 @media(max-width:899px){.header-left,.header-right{gap:3px}.header-left .brand,.header-right .one-brand{width:clamp(55px,21vw,180px)!important;padding:2px 4px!important;height:clamp(25px,6dvh,48px)!important}.header-right .clock{padding:2px 3px!important}.header-left .workspace-tools{gap:2px}}
+
+/* Final display polish: consistent preview canvas and balanced branding. */
+.header-right .one-brand{padding:0 5px!important}
+.header-right .one-logo{transform:scale(1.45)!important;transform-origin:center}
+body::before{background:linear-gradient(180deg,rgba(7,28,66,.58),rgba(11,46,99,.66) 52%,rgba(8,31,71,.73)),url("assets/background.webp") center/cover no-repeat}
+.card .preview-wrap{overflow:hidden!important;min-height:0}
+.card .preview{height:auto!important;width:100%!important;aspect-ratio:2.18 / 1!important;object-fit:cover!important;object-position:center;max-height:100%!important;transition:filter .3s ease,transform .3s ease!important}
+.card .recent-access{font-size:clamp(9px,min(.83vw,1.55dvh),25px)!important}
+@media(hover:hover){.apps>.card:hover .preview{transform:scale(1.015)!important;filter:brightness(1.06) drop-shadow(0 0 8px #8fcaff66)}}
+.card.access-flash .preview{animation:accessGlow 2s ease-out}
+@keyframes accessGlow{0%,100%{filter:none}35%{filter:brightness(1.12) drop-shadow(0 0 12px #8fcaff)}}
+#online-number.count-flash{animation:countFlash .45s ease-out}
+@keyframes countFlash{0%{opacity:.45;transform:scale(.9)}60%{opacity:1;transform:scale(1.13)}100%{transform:scale(1)}}
+#online-number{display:inline-block;font-variant-numeric:tabular-nums}
+@media(max-width:899px){.card .recent-access{font-size:clamp(7px,min(1.65vw,1.25dvh),12px)!important}}
+@media(prefers-reduced-motion:reduce){.card .preview,#online-number{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1446,7 +1462,8 @@ main>header{display:flex!important;align-items:center!important;justify-content:
         if(!response.ok)throw Error("Online counter unavailable");
         const data=await response.json();
         if(!Number.isInteger(data.active_sessions)||data.active_sessions<0)throw Error("Invalid count");
-        onlineNumber.textContent=data.active_sessions.toLocaleString();
+        const nextCount=data.active_sessions.toLocaleString();
+        if(onlineNumber.textContent!==nextCount){onlineNumber.textContent=nextCount;onlineNumber.classList.remove("count-flash");void onlineNumber.offsetWidth;onlineNumber.classList.add("count-flash");}
         onlineCounter.classList.add("ready");
       }catch{
         onlineNumber.textContent="—";
@@ -1533,5 +1550,8 @@ main>header{display:flex!important;align-items:center!important;justify-content:
     tick();
     setInterval(tick,1000);
   </script>
+<script>
+document.addEventListener("click",function(event){const card=event.target.closest(".apps>.card");if(!card)return;card.classList.remove("access-flash");void card.offsetWidth;card.classList.add("access-flash");},true);
+</script>
 </body>
 </html>
