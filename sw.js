@@ -1,6 +1,6 @@
 // Cache only the workspace shell, never proxied applications or their assets.
-const CACHE="hasani-workspace-shell-v3";
-const SHELL=new Set(["/","/index.html","/manifest.webmanifest","/assets/logo.webp","/assets/background.webp","/assets/app-icon.svg"]);
+const CACHE="hasani-workspace-shell-v4";
+const SHELL=new Set(["/","/index.html","/manifest.webmanifest","/assets/logo.webp","/assets/background.webp","/assets/hasanione-icon-32.png","/assets/hasanione-icon-180.png","/assets/hasanione-icon-192.png","/assets/hasanione-icon-512.png"]);
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
  for(const key of await caches.keys()) if(key.startsWith("hasani-workspace-shell-")&&key!==CACHE) await caches.delete(key);
