@@ -26,7 +26,7 @@ app.use(cors({origin(origin,callback) {
   return callback(new Error("Origin not permitted"));
 }}));
 app.use(express.json({limit:"20kb"}));
-app.use("/api", rateLimit({windowMs:60_000,limit:120,standardHeaders:"draft-7",legacyHeaders:false}));
+app.use("/api", rateLimit({windowMs:60_000,limit:120,skip:req=>req.path==="/authenticated-presence",standardHeaders:"draft-7",legacyHeaders:false}));
 app.use("/api/admin/login",rateLimit({windowMs:15*60_000,limit:8,standardHeaders:"draft-7",legacyHeaders:false}));
 app.use((req,res,next)=>{res.set("Cache-Control","no-store");next()});
 const allowed = new Set(["https:"]);
@@ -117,9 +117,9 @@ function validateApp(v){
  return {data:{title:v.title.trim(),description:v.description.trim(),url:v.url,color:v.color,image:v.image,sort_order:v.sort_order,enabled:v.enabled}};
 }
 // Server-to-server only; each application must validate its own session before reporting.
-app.post("/api/authenticated-presence",async(req,res,next)=>{try{
+app.post("/api/authenticated-presence",rateLimit({windowMs:60000,limit:3000,standardHeaders:"draft-7",legacyHeaders:false}),async(req,res,next)=>{try{
  const {app_id,user_id}=req.body||{};
- if(typeof app_id!=="string"||!/^[0-9a-f-]{36}$/i.test(app_id)||typeof user_id!=="string"||!user_id||user_id.length>256)return res.status(400).json({error:"Invalid presence"});
+ if(typeof app_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(app_id)||typeof user_id!=="string"||!user_id||user_id.length>256)return res.status(400).json({error:"Invalid presence"});
  const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
  const expected=Object.hasOwn(keys,app_id)?keys[app_id]:null;
  const supplied=req.headers.authorization||"";
@@ -130,8 +130,8 @@ app.post("/api/authenticated-presence",async(req,res,next)=>{try{
 }catch(e){next(e)}});
 app.get("/api/authenticated-online",async(req,res,next)=>{try{
  const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
- const q=await pool.query("SELECT a.id AS app_id,count(p.user_key)::int AS active_users FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id AND p.last_seen>now()-interval '90 seconds' WHERE a.enabled=true GROUP BY a.id");
- const apps=q.rows.map(a=>({app_id:a.app_id,active_users:Object.hasOwn(keys,a.app_id)?a.active_users:null}));
+ const q=await pool.query("SELECT a.id AS app_id,count(p.user_key) FILTER (WHERE p.last_seen>now()-interval '90 seconds')::int AS active_users,max(p.last_seen) AS last_active_at FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id WHERE a.enabled=true GROUP BY a.id");
+ const apps=q.rows.map(a=>({app_id:a.app_id,active_users:typeof keys[a.app_id]==="string"&&keys[a.app_id].length>=32&&a.last_active_at?a.active_users:null,last_active_at:a.last_active_at}));
  res.json({apps,complete:apps.every(a=>a.active_users!==null),total_app_users:apps.reduce((n,a)=>n+(a.active_users||0),0),window_seconds:90});
 }catch(e){next(e)}});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true})}catch{res.status(503).json({ok:false})}});
