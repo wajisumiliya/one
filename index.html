@@ -1226,7 +1226,7 @@ main>header{display:flex!important;align-items:center!important;justify-content:
 
 /* Final display polish: consistent preview canvas and balanced branding. */
 .header-right .one-brand{padding:0 5px!important}
-.header-right .one-logo{transform:scale(1.45)!important;transform-origin:center}
+.header-right .one-logo{transform:scale(1.25)!important;transform-origin:center}
 body::before{background:linear-gradient(180deg,rgba(7,28,66,.58),rgba(11,46,99,.66) 52%,rgba(8,31,71,.73)),url("assets/background.webp") center/cover no-repeat}
 .card .preview-wrap{overflow:hidden!important;min-height:0}
 .card .preview{height:auto!important;width:100%!important;aspect-ratio:2.18 / 1!important;object-fit:cover!important;object-position:center;max-height:100%!important;transition:filter .3s ease,transform .3s ease!important}
@@ -1239,6 +1239,8 @@ body::before{background:linear-gradient(180deg,rgba(7,28,66,.58),rgba(11,46,99,.
 #online-number{display:inline-block;font-variant-numeric:tabular-nums}
 @media(max-width:899px){.card .recent-access{font-size:clamp(7px,min(1.65vw,1.25dvh),12px)!important}}
 @media(prefers-reduced-motion:reduce){.card .preview,#online-number{animation:none!important;transition:none!important}}
+/* Final logo clearance and bottom breathing room */
+main>.apps{box-sizing:border-box;padding-bottom:clamp(5px,1dvh,18px)!important;min-height:0}
 </style>
 </head>
 <body>
