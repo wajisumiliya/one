@@ -1241,6 +1241,18 @@ body::before{background:linear-gradient(180deg,rgba(7,28,66,.58),rgba(11,46,99,.
 @media(prefers-reduced-motion:reduce){.card .preview,#online-number{animation:none!important;transition:none!important}}
 /* Final logo clearance and bottom breathing room */
 main>.apps{box-sizing:border-box;padding-bottom:clamp(5px,1dvh,18px)!important;min-height:0}
+
+/* Mobile header: fit both original logos without clipping or horizontal overflow. */
+@media(max-width:899px){
+main>header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4px!important}
+.header-left,.header-right{max-width:none!important;width:100%;min-width:0;gap:3px!important}
+.header-right{justify-content:flex-end}
+.header-left .brand,.header-right .one-brand{flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;padding:2px!important;overflow:hidden}
+.header-right .one-logo,.header-left .brand img{transform:none!important;object-fit:contain!important;width:100%!important;height:100%!important;max-width:100%!important}
+.header-right .clock{font-size:clamp(6px,1.65vw,10px)!important;padding:2px!important}
+.header-left .workspace-tools{gap:2px!important}
+.header-left .tool-button{min-width:20px!important;min-height:24px!important;padding:2px!important;font-size:10px!important}
+}
 </style>
 </head>
 <body>
