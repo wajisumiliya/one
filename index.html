@@ -1536,7 +1536,7 @@ main>header{position:relative!important}
 .header-right .clock #online-number{color:#ee1b24!important}.header-right .clock .online-dot{background:#273990!important;box-shadow:none!important}
 @media(max-width:899px){.header-right .clock{width:clamp(82px,24vw,140px)!important;padding:2px 3px!important;gap:1px!important}.header-right .clock #time{font-size:clamp(11px,2.7vw,19px)!important}.header-right .clock #date,.header-right .clock .online-counter{font-size:clamp(6px,1.4vw,9px)!important}}
 </style><style id="mobile-header-final">@media(max-width:899px){main{grid-template-rows:78px minmax(0,1fr)!important}main>header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr)!important;grid-template-rows:29px 43px!important;gap:3px!important;height:78px!important;max-height:none!important;align-items:center!important}.header-left,.header-right{display:contents!important}.header-left .brand,.header-group-center,.header-right .one-brand{position:static!important;transform:none!important;width:100%!important;height:27px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:2px 4px!important;justify-self:stretch!important}.header-left .brand{grid-area:1/1}.header-group-center{grid-area:1/2}.header-right .one-brand{grid-area:1/3}.header-left .workspace-tools{grid-area:2/1;align-self:center}.header-right .clock{grid-area:2/2/3/4;justify-self:end!important;width:100%!important;max-width:180px!important;height:43px!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:1fr;grid-template-rows:10px 17px 10px;gap:1px!important;align-content:center!important;padding:1px 4px!important;overflow:hidden!important}.header-right .clock #date{font-size:8px!important;padding:0!important;line-height:10px!important}.header-right .clock #time{font-size:17px!important;line-height:17px!important}.header-right .clock .online-counter{display:flex!important;flex-wrap:nowrap!important;white-space:nowrap!important;font-size:8px!important;line-height:10px!important;padding:0!important;margin:0!important}.header-right .clock #online-number{font-size:9px!important}.header-right .clock .holo-progress{display:none!important}}</style><style id="remove-one-header-logo">@media(max-width:899px){main>header{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.header-group-center{grid-area:1/2!important}.header-right .clock{grid-area:2/2!important}.header-left .brand{grid-area:1/1!important}}</style><script>
-(function(){var ua=navigator.userAgent||"";if(/Hikvision|HIKVISION|SmartTV|Smart-TV|Tizen|Web0S|webOS|HbbTV|NetCast|Viera|BRAVIA|GoogleTV|Android TV|AFT[A-Z]|TV Safari/i.test(ua)|| (window.matchMedia&&matchMedia("(min-width: 1000px) and (hover: none)").matches)||(/Android/i.test(ua)&&Math.max(screen.width,screen.height)>=1000)||/(?:[?&])tv=1(?:&|$)/.test(location.search))document.documentElement.classList.add("tv-performance");})();
+(function(){var ua=navigator.userAgent||"",large=Math.max(screen.width,screen.height)>=1000,old=false;try{new Function("return ({x:1})?.x");}catch(e){old=true;}var tv=/Hikvision|SmartTV|Smart-TV|Tizen|Web0S|webOS|HbbTV|NetCast|Viera|BRAVIA|GoogleTV|Android TV|AFT[A-Z]|TV Safari/i.test(ua);if(tv||(large&&(old||/Android/i.test(ua)|| (window.matchMedia&&matchMedia("(hover: none)").matches))))document.documentElement.classList.add("tv-performance");})();
 </script>
 <style id="tv-performance-style">
 html.tv-performance *,html.tv-performance *::before,html.tv-performance *::after{animation:none!important;transition:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
@@ -1566,6 +1566,12 @@ document.addEventListener("DOMContentLoaded",function(){
  color.style.setProperty("-webkit-clip-path","none","important");
  color.style.setProperty("clip","auto","important");
  function updateLogos(){
+ if(document.documentElement.classList.contains("tv-performance")){
+ var now=new Date(Date.now()+28800000),hh=now.getUTCHours(),mm=now.getUTCMinutes(),ss=now.getUTCSeconds(),pad=function(n){return (n<10?"0":"")+n;};
+ var values={"holo-hm":pad(hh%12||12)+":"+pad(mm),"holo-sec":pad(ss),"holo-period":hh>=12?"PM":"AM","date":["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][now.getUTCDay()]+", "+now.getUTCDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][now.getUTCMonth()]+" "+now.getUTCFullYear()};
+ for(var id in values){var el=document.getElementById(id);if(el&&el.textContent!==values[id])el.textContent=values[id];}
+ }
+
  var seconds=new Date().getSeconds(),fraction=seconds/60,w=books.clientWidth,h=books.clientHeight;
  cover.style.width=Math.round(w*fraction)+"px";
  color.style.setProperty("width",w+"px","important");
@@ -1921,8 +1927,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
       document.querySelector(".holo-progress").style.setProperty("--seconds",Number(parts.second)/60*100+"%");
       document.getElementById("hour-logo-fill").setAttribute("width",1535*Number(parts.second)/60);document.querySelector(".books-fill").style.setProperty("--fill",Number(parts.second)/60*100+"%");
     }
-    tick();
-    setInterval(tick,1000);
+    if(!document.documentElement.classList.contains("tv-performance")){tick();setInterval(tick,1000);}
   </script>
 <script>
 document.addEventListener("click",function(event){if(document.documentElement.classList.contains("tv-performance"))return;const card=event.target.closest(".apps>.card");if(!card)return;card.classList.remove("access-flash");void card.offsetWidth;card.classList.add("access-flash");},true);
