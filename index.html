@@ -1303,6 +1303,17 @@ body::before{background:linear-gradient(180deg,rgba(4,26,61,.20),rgba(4,28,65,.8
 .apps>.card .recent-access{background:#ffffff12;border-radius:8px;padding:3px 6px!important;width:94%;box-sizing:border-box}
 .apps>.card:hover{border-color:#ffffffbb!important;box-shadow:0 5px 18px #00132b88!important}
 @media(max-width:899px){.apps>.card .content{padding:0 3px 3px!important;gap:1px!important}.apps>.card .symbol{margin-top:-4px!important}.apps>.card .recent-access{padding:1px 2px!important}}
+
+/* Uniform corporate cards: override legacy second-row and borderless rules. */
+main>.apps{gap:clamp(8px,1.5dvh,20px) clamp(8px,1.1vw,24px)!important}
+.apps>.card,.apps>.card:nth-child(n+5){display:grid!important;grid-template-rows:minmax(0,1fr) auto auto!important;align-items:stretch!important;align-content:stretch!important;min-height:0!important;height:100%!important;box-sizing:border-box!important;overflow:hidden!important;border:1px solid color-mix(in srgb,var(--accent) 65%,#fff 35%)!important;border-radius:clamp(9px,1vw,20px)!important;background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 78%,#102448),#061c40 95%)!important;padding:0!important;gap:0!important;box-shadow:0 4px 12px #00132b55!important}
+.apps>.card .media,.apps>.card:nth-child(n+5) .media{min-height:0!important;height:100%!important;width:100%!important;padding:0!important;margin:0!important;overflow:hidden!important}
+.apps>.card .preview-wrap,.apps>.card:nth-child(n+5) .preview-wrap{height:100%!important;width:100%!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+.apps>.card .preview,.apps>.card:nth-child(n+5) .preview{display:block!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center!important;aspect-ratio:auto!important;margin:0!important}
+.apps>.card .content,.apps>.card:nth-child(n+5) .content{background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 62%,#071e40),#061a38)!important;border-radius:0!important;padding:0 5px 4px!important;margin:0!important;min-height:0!important}
+.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{position:static!important;align-self:center!important;justify-self:center!important;margin:0 0 5px!important;width:94%!important;padding:3px 4px!important;box-sizing:border-box!important}
+.header-right .one-brand{width:clamp(100px,12vw,270px)!important}
+@media(max-width:899px){main>.apps{gap:5px!important}.header-right .one-brand{width:0!important}.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{margin-bottom:2px!important;padding:1px 2px!important}.apps>.card .content,.apps>.card:nth-child(n+5) .content{padding-bottom:2px!important}}
 </style>
 </head>
 <body>
