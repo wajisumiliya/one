@@ -1339,6 +1339,26 @@ body::before{background:linear-gradient(180deg,rgba(9,30,59,.42),rgba(9,30,59,.7
 .header-left .brand,.header-right .one-brand{border-radius:8px!important;box-shadow:none!important}
 @media(hover:hover) and (pointer:fine){.apps>.card:hover,.apps>.card:focus-within{border-color:#a6c9ef!important;box-shadow:0 0 0 1px #a6c9ef55,0 4px 14px #06152c55!important}.apps>.card:hover .preview{filter:brightness(1.04)!important;transform:none!important}}
 @media(max-width:899px){.apps>.card .content,.apps>.card:nth-child(n+5) .content{padding:0 3px 2px!important}.apps>.card .symbol,.apps>.card:nth-child(n+5) .symbol{border-radius:6px!important}}
+/* Device showroom: original screenshots, static CSS hardware frames */
+.apps>.card .device-stage{background:radial-gradient(ellipse at 50% 35%,#55738c,#152c48 85%)!important}
+.apps>.card .preview-wrap[class*="device-"]{background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:8px 12px 16px!important;box-sizing:border-box}
+.device-shell{position:relative;width:88%;height:88%;box-sizing:border-box;padding:5px;background:#111820;border:1px solid #8192a3;border-radius:7px;box-shadow:0 5px 12px #0006;display:flex;flex-direction:column}
+.device-display{width:100%;height:100%;min-height:0;overflow:hidden;background:#0b1728;display:flex;align-items:center;justify-content:center}
+.apps>.card .device-display .preview{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:0!important}
+.device-phone .device-shell{width:auto;height:96%;aspect-ratio:9/18;border-radius:12px;padding:7px 3px;background:#121923}
+.device-phone .device-shell:before{content:"";position:absolute;top:2px;left:36%;width:28%;height:3px;background:#83909c;border-radius:5px}
+.device-phone .device-display{border-radius:7px}
+.device-windows .device-shell,.device-desktop .device-shell,.device-tv .device-shell,.device-mac .device-shell{height:82%;margin-bottom:8px}
+.device-windows .device-shell:after,.device-desktop .device-shell:after,.device-mac .device-shell:after,.device-tv .device-shell:after{content:"";position:absolute;top:100%;left:34%;width:32%;height:12px;background:linear-gradient(#a7b2bd,#536475);clip-path:polygon(40% 0,60% 0,65% 70%,100% 85%,100% 100%,0 100%,0 85%,35% 70%)}
+.device-mac .device-shell{background:#c8cdd3;border-color:#e0e5eb;padding:4px 4px 13px}
+.device-tv .device-shell{width:96%;border-radius:3px;padding:3px}
+.device-projector .device-shell{width:94%;height:86%;background:#e6e9ee;border-radius:1px;padding:4px 5px 7px;border-top:6px solid #aab6c3}
+.device-projector .device-shell:after{content:"";position:absolute;top:100%;left:48%;height:12px;width:3px;background:#cbd5e1}
+.device-tablet .device-shell{width:78%;border-radius:12px;padding:6px}
+.device-laptop .device-shell{width:84%;height:82%;margin-bottom:8px}
+.device-laptop .device-shell:after{content:"";position:absolute;top:100%;left:-7%;width:114%;height:8px;background:linear-gradient(#d1d8df,#718091);clip-path:polygon(0 0,100% 0,94% 100%,6% 100%)}
+.device-desktop .device-shell{border-bottom:7px solid #a7b3c1}
+@media(max-width:600px){.apps>.card .preview-wrap[class*="device-"]{padding:3px 5px 9px!important}.device-shell{padding:2px}.device-phone .device-shell{padding:4px 2px}.device-shell:after{max-height:6px}}
 </style>
 </head>
 <body>
@@ -1415,9 +1435,9 @@ body::before{background:linear-gradient(180deg,rgba(9,30,59,.42),rgba(9,30,59,.7
       document.getElementById("next-apps").hidden=(page+1)*pageCapacity>=apps.length;
       appRoot.innerHTML=visibleApps.map(([name,desc,url,accent,path,image,id],i)=>`
         <article class="card" style="--accent:${esc(/^#[0-9a-f]{6}$/i.test(accent)?accent:"#1550a3")};--order:${i}">
-          <div class="media"><div class="preview-wrap">
+          <div class="media device-stage"><div class="preview-wrap device-${["phone","windows","mac","tv","projector","tablet","laptop","desktop"][(page*pageCapacity+i)%8]}"><div class="device-shell"><div class="device-display">
             <img class="preview" src="${esc(safeImage(image||"assets/app"+(page*pageCapacity+i)+".webp"))}" alt="${esc(name)} login screen" loading="eager" decoding="async">
-          </div></div>
+          </div></div></div></div>
           <div class="content"><div class="symbol"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="${esc(path)}"/></svg></div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>
           <a class="card-hitarea" target="_blank" rel="noopener noreferrer" href="${esc(safeURL(url))}" aria-label="Open ${esc(name)} login page"></a>
