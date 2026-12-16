@@ -128,6 +128,28 @@ app.post("/api/authenticated-presence",rateLimit({windowMs:60000,limit:3000,stan
  await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[app_id,userKey]);
  res.sendStatus(204);
 }catch(e){next(e)}});
+// Order System: verify the caller's existing Supabase session and own active profile.
+const ORDER_APP_ID="00000000-0000-4000-8000-000000000004";
+app.post("/api/order-presence",async(req,res,next)=>{try{
+ const origin=req.headers.origin;
+ if(!["https://hasanione.com","https://www.hasanione.com"].includes(origin))return res.sendStatus(403);
+ const auth=req.headers.authorization||"";
+ if(!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(auth))return res.sendStatus(401);
+ const base="https://iqyjgshynxdjujcnqvxp.supabase.co";
+ const headers={Authorization:auth,apikey:"sb_publishable_Z3cnf3_ZsNW6y6bHlfJIsg_XqpP4nwQ"};
+ const get=path=>fetch(base+path,{headers,redirect:"error",signal:AbortSignal.timeout(7000)});
+ const identity=await get("/auth/v1/user");
+ if(!identity.ok)return res.sendStatus(identity.status===401||identity.status===403?401:503);
+ const user=await identity.json();
+ if(typeof user.id!=="string"||!/^[0-9a-f-]{36}$/i.test(user.id))return res.sendStatus(401);
+ const profile=await get("/rest/v1/profiles?select=id,disabled&id=eq."+encodeURIComponent(user.id));
+ if(!profile.ok)return res.sendStatus(profile.status===401||profile.status===403?403:503);
+ const rows=await profile.json();
+ if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==user.id||rows[0].disabled!==false)return res.sendStatus(403);
+ const userKey=createHash("sha256").update(ORDER_APP_ID+":"+user.id).digest("hex");
+ await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[ORDER_APP_ID,userKey]);
+ return res.sendStatus(204);
+}catch{ return res.sendStatus(503); }});
 app.get("/api/authenticated-online",async(req,res,next)=>{try{
  const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
  const q=await pool.query("SELECT a.id AS app_id,count(p.user_key) FILTER (WHERE p.last_seen>now()-interval '90 seconds')::int AS active_users,max(p.last_seen) AS last_active_at FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id WHERE a.enabled=true GROUP BY a.id");
