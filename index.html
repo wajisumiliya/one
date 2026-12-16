@@ -1424,6 +1424,29 @@ main>.apps{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template
 }
 @media(max-width:360px){.header-left .brand{width:72px!important}.header-right .one-brand{width:56px!important}.header-right .clock{font-size:7px!important}}
 </style>
+<style>
+/* Dedicated portrait mobile layout. */
+@media(max-width:600px) and (orientation:portrait){
+html,body{width:100%!important;max-width:100%!important;overflow:hidden!important}
+main{width:100%!important;max-width:100%!important;box-sizing:border-box!important;height:100dvh!important;grid-template-rows:64px minmax(0,1fr)!important;padding:5px!important;gap:5px!important}
+main>header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:32px 25px!important;gap:3px!important;width:100%!important;max-width:100%!important}
+.header-left,.header-right{display:contents!important}
+.header-left .workspace-tools{grid-column:1;grid-row:2;justify-self:start;align-self:center}
+.header-left .brand{grid-column:1;grid-row:1;justify-self:start;width:min(43vw,155px)!important;height:30px!important}
+.header-right .one-brand{grid-column:2;grid-row:1;justify-self:end;width:min(34vw,120px)!important;height:30px!important}
+.header-right .clock{grid-column:2;grid-row:2;justify-self:end;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-end!important;align-items:center!important;gap:2px 4px!important;font-size:8px!important;width:auto!important;max-width:100%!important;line-height:1.05!important;padding:2px!important}
+.header-right .clock #date,.header-right .clock #time{font-size:8px!important;white-space:nowrap!important}
+.header-right .online-counter{font-size:8px!important;margin:0!important;padding:0!important}
+main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important}
+.apps>.card,.apps>.card:nth-child(n+5){grid-template-rows:minmax(0,1fr) auto auto!important;border-radius:8px!important}
+.apps>.card .media,.apps>.card:nth-child(n+5) .media{display:flex!important;align-items:center!important;justify-content:center!important;background:#091a30!important}
+.apps>.card .showroom-art{width:100%;height:auto;aspect-ratio:1.95;max-height:100%;max-width:calc((100dvh - 64px - 35px - 4 * 48px) / 4 * 1.95);flex-shrink:0}
+.apps>.card .content,.apps>.card:nth-child(n+5) .content{padding:3px 2px!important;gap:3px!important}
+.apps>.card h2{font-size:clamp(10px,3.1vw,15px)!important;line-height:1.1!important;letter-spacing:-.025em!important}
+.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{font-size:clamp(8px,2.35vw,11px)!important;line-height:1.15!important;padding:2px!important;margin-bottom:2px!important;gap:1px!important}
+.apps>.card .recent-access span{white-space:nowrap!important}
+}
+</style>
 </head>
 <body>
   <div class="glow-band"></div>
