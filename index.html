@@ -1501,6 +1501,19 @@ body::after{background:radial-gradient(ellipse at 20% 10%,#3872a52b,transparent 
 @keyframes signature-edge{from{opacity:.45}to{opacity:1}}
 @keyframes signature-ambient{from{opacity:.45}to{opacity:.95}}
 @media(prefers-reduced-motion:reduce){body::after,.apps>.card,.apps>.card::before{animation:none!important}#center-focus .focus-inner{transition:none!important}}
+</style><style>
+.header-right .clock{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:4px 12px!important;background:linear-gradient(110deg,#041525aa,#0b334b99,#041525aa)!important;border:1px solid #2589a680!important;border-radius:0!important;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);box-shadow:inset 0 0 16px #23dfff22!important;color:#a6eaff!important}
+.clock::before,.clock::after{content:"";position:absolute;width:22%;height:24%;pointer-events:none;border-color:#70eaff;border-style:solid;filter:drop-shadow(0 0 3px #25cfff);animation:holo-pulse 3s infinite alternate}
+.clock::before{top:0;left:0;border-width:2px 0 0 2px}.clock::after{bottom:0;right:0;border-width:0 2px 2px 0}
+.header-right .clock #date{font-size:clamp(8px,.7vw,16px)!important;text-transform:uppercase;letter-spacing:.09em}
+.header-right .clock #time{display:flex!important;align-items:center;gap:5px;line-height:.95!important;font-family:Consolas,monospace!important;color:#c1f8ff;text-shadow:0 0 8px #38dfffaa;font-size:clamp(20px,2.1vw,52px)!important;font-weight:400!important}
+.holo-side{display:flex;flex-direction:column;align-items:center;gap:2px;color:#65e7ff;font-size:.43em}.holo-side #holo-period{font-size:.65em}
+.holo-progress{width:100%;height:3px;background:repeating-linear-gradient(90deg,transparent 0 2px,#071a29 2px 3px),linear-gradient(90deg,#65eaff var(--seconds,0%),#20465b var(--seconds,0%));}
+.header-right .clock .online-counter{border:0!important;margin:0!important;padding:0!important;color:#83ffd0!important;font-size:clamp(7px,.65vw,14px)!important}
+.clock .online-dot{animation:holo-pulse 1.5s infinite alternate}
+@keyframes holo-pulse{from{opacity:.5}to{opacity:1}}
+@media(max-width:899px){.header-right .clock{padding:2px 5px!important;gap:1px!important}.header-right .clock #time{font-size:clamp(12px,3vw,22px)!important}.header-right .clock #date{font-size:7px!important}.header-right .clock .online-counter{font-size:7px!important}.holo-progress{height:2px}}
+@media(prefers-reduced-motion:reduce){.clock::before,.clock::after,.clock .online-dot{animation:none!important}}
 </style></head>
 <body>
   <div class="glow-band"></div>
@@ -1517,7 +1530,7 @@ body::after{background:radial-gradient(ellipse at 20% 10%,#3872a52b,transparent 
       <div class="celebration-ribbon"></div>
       <div class="celebration-particles" id="celebration-particles"></div>
     </div>
-    <header><div class="header-left"><div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div><div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div></div><div class="header-right"><div class="one-brand"><img class="one-logo" src="assets/hasanione.png" alt="HasaniOne"></div><div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div></div></header>
+    <header><div class="header-left"><div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div><div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div></div><div class="header-right"><div class="one-brand"><img class="one-logo" src="assets/hasanione.png" alt="HasaniOne"></div><div class="clock"><span id="date"></span><time id="time"><span id="holo-hm"></span><span class="holo-side"><span id="holo-sec"></span><span id="holo-period"></span></span></time><div class="holo-progress" aria-hidden="true"></div><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div></div></header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
     <div class="hover-preview" id="hover-preview" aria-hidden="true"><div class="hover-top"><span id="hover-title"></span><span class="hover-tag">LOGIN SCREEN PREVIEW</span></div><img id="hover-image" alt=""></div>
@@ -1839,9 +1852,9 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
       document.querySelector("#date").textContent = new Intl.DateTimeFormat("en-MY", {
         timeZone:z, weekday:"short", day:"numeric", month:"short", year:"numeric"
       }).format(n);
-      document.querySelector("#time").textContent = new Intl.DateTimeFormat("en-MY", {
-        timeZone:z, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:true
-      }).format(n) + " MYT";
+      const parts=Object.fromEntries(new Intl.DateTimeFormat("en-MY",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}).formatToParts(n).map(p=>[p.type,p.value]));
+      for(const [id,value] of [["holo-hm",parts.hour+":"+parts.minute],["holo-sec",parts.second],["holo-period",parts.dayPeriod.toUpperCase()]]){const el=document.getElementById(id);if(el.textContent!==value){el.textContent=value;el.animate?.([{opacity:.55},{opacity:1}],{duration:180})}}
+      document.querySelector(".holo-progress").style.setProperty("--seconds",Number(parts.second)/60*100+"%");
     }
     tick();
     setInterval(tick,1000);
