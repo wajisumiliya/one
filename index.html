@@ -1523,7 +1523,7 @@ main>header{position:relative!important}
 .header-right .clock{padding:3px 10px!important;gap:2px!important;max-height:100%!important}
 .header-right .clock #time{font-size:clamp(18px,1.85vw,44px)!important}
 @media(max-width:899px){.header-group-center{width:clamp(65px,19vw,150px);height:clamp(16px,3.5dvh,32px);padding:2px 3px;border-radius:4px;top:25%}.header-right .clock{padding:2px 4px!important}.header-right .clock #time{font-size:clamp(12px,3vw,22px)!important}}
-</style></head>
+</style><style>.header-group-center{width:var(--matched-brand-width,clamp(100px,15vw,300px));height:var(--matched-brand-height,clamp(25px,6dvh,48px));padding:3px 7px;border-radius:7px;box-shadow:none}.header-group-center .holo-group{height:100%}</style><script>document.addEventListener('DOMContentLoaded',()=>{const b=document.querySelector('.header-left .brand'),c=document.querySelector('.header-group-center');if(!b||!c)return;const sync=()=>{const r=b.getBoundingClientRect();c.style.setProperty('--matched-brand-width',r.width+'px');c.style.setProperty('--matched-brand-height',r.height+'px')};sync();new ResizeObserver(sync).observe(b)})</script></head>
 <body>
   <div class="glow-band"></div>
   <main>
