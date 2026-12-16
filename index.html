@@ -1325,6 +1325,20 @@ main>.apps{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!
 }
 body::before,body::after,.celebration-layer,.celebration-layer *{animation:none!important;will-change:auto!important}
 .celebration-layer{display:none!important}
+
+/* Corporate Premium — stable, restrained, responsive visual finish. */
+body::before{background:linear-gradient(180deg,rgba(9,30,59,.42),rgba(9,30,59,.78)),url("assets/background.webp") center/cover no-repeat!important}
+.apps>.card,.apps>.card:nth-child(n+5){border:1px solid rgba(190,211,238,.38)!important;border-radius:clamp(10px,.85vw,18px)!important;background:#102743!important;box-shadow:0 3px 12px #06152c40!important}
+.apps>.card .content,.apps>.card:nth-child(n+5) .content{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 25%,#142b48),#10243e)!important;border-top:1px solid #ffffff20!important;padding:0 6px 4px!important}
+.apps>.card .preview,.apps>.card:nth-child(n+5) .preview{object-fit:contain!important;object-position:center!important;transform:none!important;max-height:100%!important}
+.apps>.card .preview-wrap,.apps>.card:nth-child(n+5) .preview-wrap{background:#10243e!important}
+.apps>.card .symbol,.apps>.card:nth-child(n+5) .symbol{border-radius:10px!important;border:1px solid #ffffff70!important;box-shadow:0 2px 5px #0004!important;background-image:linear-gradient(145deg,#ffffff20,transparent)!important}
+.apps>.card h2{font-weight:650!important;letter-spacing:-.02em!important;text-shadow:none!important}
+.apps>.card p{color:#d4dfed!important;text-shadow:none!important}
+.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{background:#ffffff09!important;border:1px solid #ffffff12!important;border-radius:6px!important;color:#dbe7f5!important;text-shadow:none!important}
+.header-left .brand,.header-right .one-brand{border-radius:8px!important;box-shadow:none!important}
+@media(hover:hover) and (pointer:fine){.apps>.card:hover,.apps>.card:focus-within{border-color:#a6c9ef!important;box-shadow:0 0 0 1px #a6c9ef55,0 4px 14px #06152c55!important}.apps>.card:hover .preview{filter:brightness(1.04)!important;transform:none!important}}
+@media(max-width:899px){.apps>.card .content,.apps>.card:nth-child(n+5) .content{padding:0 3px 2px!important}.apps>.card .symbol,.apps>.card:nth-child(n+5) .symbol{border-radius:6px!important}}
 </style>
 </head>
 <body>
