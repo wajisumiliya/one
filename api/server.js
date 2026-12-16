@@ -161,7 +161,8 @@ app.post("/api/uniform-presence",async(req,res)=>{try{
  const identity=await fetch(base+"/auth/v1/user",{headers,redirect:"error",signal:AbortSignal.timeout(7000)});
  if(!identity.ok)return res.status([401,403].includes(identity.status)?401:503).json({error:"supabase_identity_rejected",upstream_status:identity.status});
  const user=await identity.json();
- if(typeof user.id!=="string"||!/^[0-9a-f]{36}$/i.test(user.id)||user.is_anonymous)return res.status(401).json({error:"identity_not_eligible"});
+ if(typeof user.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id))return res.status(401).json({error:"invalid_identity_id"});
+ if(user.is_anonymous===true)return res.status(401).json({error:"anonymous_identity"});
  const profile=await fetch(base+"/rest/v1/rpc/app_profile",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:"{}",redirect:"error",signal:AbortSignal.timeout(7000)});
  if(!profile.ok)return res.sendStatus([401,403].includes(profile.status)?403:503);
  const p=await profile.json();
