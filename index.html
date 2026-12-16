@@ -1756,7 +1756,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
         const countLine=document.createElement("span");
         countLine.textContent="Online: "+(activity.count??"—");
         const lastLine=document.createElement("span");
-        lastLine.textContent="Last Login: "+formatMYT(activity.lastAccess);
+        lastLine.textContent="Last Active: "+formatMYT(activity.lastAccess);
         label.append(countLine,lastLine);
         label.title="Authenticated application users active within 90 seconds. A dash indicates unavailable data.";
         card.append(label);
@@ -1769,7 +1769,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
         if(!response.ok)throw Error("Activity endpoint unavailable");
         const data=await response.json();
         if(!Array.isArray(data.apps))throw Error("Malformed activity response");
-        recentActivity=new Map(data.apps.map(row=>[row.app_id,{count:Number.isInteger(row.active_users)?row.active_users:null,lastAccess:row.last_login_at||null}]));
+        recentActivity=new Map(data.apps.map(row=>[row.app_id,{count:Number.isInteger(row.active_users)?row.active_users:null,lastAccess:row.last_active_at||null}]));
         renderRecentActivity();
       }catch{
         // Do not show stale counts as live metrics.
