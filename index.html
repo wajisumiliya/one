@@ -1459,7 +1459,7 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
 .apps>.card .media.device-stage{background:#102f50!important}
 .apps>.card .showroom-original{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px #0005)}
 @media(hover:hover){.apps>.card:hover{box-shadow:0 0 20px color-mix(in srgb,var(--accent) 50%,transparent)!important}}
-</style></head>
+</style><style>.apps>.card .media.device-stage{background:#10151e!important}.apps>.card .showroom-original{filter:none!important}.apps>.card{box-shadow:0 8px 25px #0006,inset 0 1px 0 #ffffff25!important}.apps>.card .content,.apps>.card:nth-child(n+5) .content{background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 55%,#13233c),#08182e)!important}</style></head>
 <body>
   <div class="glow-band"></div>
   <main>
@@ -1522,8 +1522,20 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
     }
     // Original login screenshots are rendered over the approved hardware artwork.
     const showroomColors=['#35baff','#e7ba49','#32d4db','#f66b8c','#ad78ff','#8a80ff','#45d99b','#459aff'];
-function showroomScreen(i,image,name){const phone=i===0,tablet=i===5,projector=i===4,laptop=i===6,tv=i===3;let x=phone?155:tablet?75:45,y=phone?10:22,w=phone?90:tablet?250:310,h=phone?204:tablet?166:174;let frame=phone?8:tablet?9:8;let src=esc(phone?'assets/po-mobile.png':safeImage(image));return '<svg class="showroom-original" role="img" aria-label="'+esc(name)+' original login screenshot" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wall'+i+'" x2="0" y2="1"><stop stop-color="#102f50"/><stop offset="1" stop-color="#42647c"/></linearGradient><linearGradient id="metal'+i+'" x2="0" y2="1"><stop stop-color="#e3e9ef"/><stop offset="1" stop-color="#63798e"/></linearGradient><linearGradient id="desk'+i+'" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#64768a"/><stop offset=".12" stop-color="#344659"/><stop offset="1" stop-color="#111c2b"/></linearGradient><radialGradient id="spot'+i+'"><stop stop-color="'+showroomColors[i]+'" stop-opacity=".55"/><stop offset="1" stop-color="#07172c" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="url(#wall'+i+')"/><ellipse cx="200" cy="100" rx="195" ry="130" fill="url(#spot'+i+')"/><rect y="197" width="400" height="43" fill="url(#desk'+i+')"/><ellipse cx="200" cy="222" rx="145" ry="9" fill="#000" opacity=".35"/>'+(!phone&&!tablet&&!projector&&!laptop&&!tv?'<path d="M183 190H217L225 219H175Z" fill="url(#metal'+i+')"/><rect x="147" y="218" width="106" height="5" rx="2" fill="#c6d2db"/>':'')+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(phone?14:8)+'" fill="'+(projector?'#cdd5dd':'#111820')+'" stroke="#8b9eaf" stroke-width="2"/><rect x="'+(x+frame)+'" y="'+(y+frame)+'" width="'+(w-2*frame)+'" height="'+(h-2*frame)+'" fill="#111820"/><image href="'+src+'" x="'+(x+frame)+'" y="'+(y+frame)+'" width="'+(w-2*frame)+'" height="'+(h-2*frame)+'" preserveAspectRatio="xMidYMid meet"/>'+(laptop?'<path d="M45 196H355L382 217H18Z" fill="url(#metal'+i+')"/><rect x="90" y="199" width="220" height="9" rx="2" fill="#25384a"/>':tv?'<path d="M75 196L55 217M325 196L345 217" stroke="#111820" stroke-width="6"/>':projector?'<rect x="150" y="211" width="100" height="20" rx="5" fill="#c8d3de"/><circle cx="230" cy="221" r="8" fill="#153c65"/>':tablet?'<path d="M170 189H230L260 219H140Z" fill="#34465b"/>':'')+'</svg>'}
-
+function showroomScreen(i,image,name){
+const scenes=[
+[1536,1024,[[590,48],[924,62],[925,827],[590,844]]],
+[1648,928,[[548,128],[1292,35],[1288,562],[507,550]]],
+[1648,928,[[370,51],[1173,119],[1220,522],[414,545]]],
+[1648,928,[[337,151],[1436,35],[1439,736],[333,701]]],
+[410,462,[[43,83],[373,83],[373,280],[43,280]]],
+[1648,928,[[469,157],[1296,119],[1200,717],[338,678]]],
+[1648,928,[[291,75],[1180,94],[1212,598],[318,636]]],
+[1648,928,[[316,34],[1323,83],[1323,605],[314,620]]]
+];const [w,h,p]=scenes[i];const src=esc(i===0?'assets/po-mobile.png':safeImage(image)||'assets/app'+i+'.webp');const [a,b,c,d]=p;
+const sw=Math.hypot(b[0]-a[0],b[1]-a[1]),sh=Math.hypot(d[0]-a[0],d[1]-a[1]);const matrix=[(b[0]-a[0])/sw,(b[1]-a[1])/sw,(d[0]-a[0])/sh,(d[1]-a[1])/sh,a[0],a[1]].join(' ');
+return '<svg class="showroom-original" role="img" aria-label="'+esc(name)+' original login screenshot" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="photo-screen-'+i+'"><polygon points="'+p.map(v=>v.join(',')).join(' ')+'"/></clipPath></defs><image href="assets/device-'+i+'.png" width="'+w+'" height="'+h+'" preserveAspectRatio="none"/><g clip-path="url(#photo-screen-'+i+')"><polygon points="'+p.map(v=>v.join(',')).join(' ')+'" fill="#101722"/><image href="'+src+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="xMidYMid meet" transform="matrix('+matrix+')"/></g></svg>';
+}
     function renderApps(records){
       apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(a.image),a.image,a.id]);
       const layout=chooseLayout(apps.length);
