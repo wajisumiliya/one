@@ -1528,7 +1528,7 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
     ];
     function showroomScreen(index,image,name){
       const [x,y,w,h,sx,sy,sw,sh]=showroomScenes[index]||showroomScenes[0];
-      const src=esc(safeImage(image));
+      const src=esc(index===0?"assets/po-mobile.png":safeImage(image));
       const screen=index===5
         ? '<image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="matrix(264 -12 -29 145 578 508)"/>'
         : index===6
