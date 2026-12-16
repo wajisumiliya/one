@@ -1483,7 +1483,7 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
 #center-focus .focus-title{font-size:clamp(18px,2.4vw,36px);font-weight:700;color:white;text-shadow:0 2px 10px #000}
 #center-focus .focus-hint{color:#c6d9ef;font-size:14px}
 @media(prefers-reduced-motion:reduce){#center-focus,#center-focus .focus-inner{transition:none}}
-</style></head>
+</style><style>#center-focus .focus-image{display:flex;align-items:center;justify-content:center;overflow:hidden}#center-focus .focus-image svg.showroom-original{position:static!important;width:100%!important;height:100%!important;max-width:100%;max-height:100%;transform:none!important;object-fit:contain}#center-focus .device-zoom-layer{transform:none!important;transition:none!important}</style></head>
 <body>
   <div class="glow-band"></div>
   <main>
@@ -1831,11 +1831,11 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
 <script>
 document.addEventListener("click",function(event){const card=event.target.closest(".apps>.card");if(!card)return;card.classList.remove("access-flash");void card.offsetWidth;card.classList.add("access-flash");},true);
 </script>
-<div id="center-focus" aria-hidden="true"><div class="focus-inner"><div class="focus-title"></div><img class="focus-image" alt=""/><div class="focus-hint">Click the application to open its login page</div></div></div>
+<div id="center-focus" aria-hidden="true"><div class="focus-inner"><div class="focus-title"></div><div class="focus-image"></div><div class="focus-hint">Click the application to open its login page</div></div></div>
 <script>
-(()=>{const panel=document.getElementById('center-focus'),pic=panel.querySelector('img'),title=panel.querySelector('.focus-title');let timer,active;
+(()=>{const panel=document.getElementById('center-focus'),pic=panel.querySelector('.focus-image'),title=panel.querySelector('.focus-title');let timer,active;
 const hide=()=>{clearTimeout(timer);active=null;panel.classList.remove('active')};
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;const card=e.target.closest('.apps>.card');if(!card||card===active)return;hide();active=card;timer=setTimeout(()=>{if(active!==card||!card.isConnected)return;const img=card.querySelector('.device-zoom-layer foreignObject img');if(!img)return;pic.src=img.src;title.textContent=card.querySelector('h2')?.textContent||'';panel.classList.add('active')},450)});
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;const card=e.target.closest('.apps>.card');if(!card||card===active)return;hide();active=card;timer=setTimeout(()=>{if(active!==card||!card.isConnected)return;const scene=card.querySelector('.showroom-original');if(!scene)return;const clone=scene.cloneNode(true);clone.querySelectorAll('clipPath').forEach(el=>{const old=el.id;el.id='focus-'+old;clone.querySelectorAll('[clip-path]').forEach(node=>{if(node.getAttribute('clip-path')==='url(#'+old+')')node.setAttribute('clip-path','url(#'+el.id+')')})});pic.replaceChildren(clone);title.textContent=card.querySelector('h2')?.textContent||'';panel.classList.add('active')},450)});
 document.addEventListener('pointerout',e=>{if(active&&!active.contains(e.relatedTarget))hide()});
 document.addEventListener('click',hide,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});window.addEventListener('blur',hide);window.addEventListener('resize',hide);
 })();
