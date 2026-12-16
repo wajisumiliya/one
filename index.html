@@ -1584,6 +1584,13 @@ document.addEventListener("DOMContentLoaded",function(){
 html.tv-performance body::after,html.tv-performance .apps>.card::before,html.tv-performance .apps>.card::after,html.tv-performance .photo-scene::after{animation:none!important;transition:none!important}
 html.tv-performance .apps>.card:hover,html.tv-performance .apps>.card:hover .preview,html.tv-performance .apps>.card:hover .photo-scene,html.tv-performance .apps>.card:hover .showroom-original,html.tv-performance .apps>.card:hover .symbol{transform:none!important;scale:1!important;translate:none!important}
 html.tv-performance .apps>.card:hover .photo-scene::after{display:none!important}
+</style><style>
+html.tv-performance .tv-grid{display:flex!important;flex-wrap:wrap!important;align-content:stretch!important;gap:0!important;width:100%!important;height:100%!important}
+html.tv-performance .tv-tile{display:flex!important;flex-direction:column;align-items:center;justify-content:center;width:25%;height:50%;box-sizing:border-box;border:4px solid transparent;color:white;text-decoration:none;background:rgba(10,30,65,.75);overflow:hidden}
+html.tv-performance .tv-tile img{width:90%;height:72%;object-fit:contain}
+html.tv-performance .tv-tile h2{font-size:20px;margin:4px 0;text-align:center}
+html.tv-performance .tv-status{font-size:12px;text-align:center}
+html.tv-performance .glow-band,html.tv-performance .wave,html.tv-performance .workspace-tools{display:none!important}
 </style></head>
 <body>
   <div class="glow-band"></div>
@@ -1612,8 +1619,38 @@ html.tv-performance .apps>.card:hover .photo-scene::after{display:none!important
     </svg>
   </main>
 
+<script>
+(function(){
+if(!document.documentElement.classList.contains("tv-performance"))return;
+    var apps = [
+      ["PO Tracker","Monitor and manage purchase orders efficiently.","https://www.hasanione.com/po","#0749d6","M6 4h12v17H6z M9 3h6v4H9z M9 11h6 M9 15h6 M9 18h4"],
+      ["School Purchase","Manage school purchasing and supplies.","https://www.hasanione.com/school","#e99a00","M2 9l10-5 10 5-10 5z M6 12v5l6 3 6-3v-5 M22 9v8"],
+      ["Quotation","Create, track and manage customer quotations.","https://www.hasanione.com/quo","#008b9c","M5 3h9l5 5v13H5z M14 3v6h5 M8 12h8 M8 16h8"],
+      ["Order System","Process customer orders and track fulfilment.","https://www.hasanione.com/order","#d51c2c","M2 3h3l3 13h12l2-10H6 M9 20h.1 M19 20h.1"],
+      ["Uniform Tracker","Manage uniform stock, sizes and branch inventory.","https://www.hasanione.com/uni","#9220c8","M8 3l4 3 4-3 6 4-3 5-3-2v11H8V10l-3 2-3-5z"],
+      ["Company Asset System","Track and manage company assets and equipment.","https://www.hasanione.com/asset","#552ad5","M12 2l5 3v6l-5 3-5-3V5z M7 11l-5 3v6l5 3 5-3v-6 M17 11l5 3v6l-5 3-5-3"],
+      ["Fleet Care","Manage vehicle records, maintenance and fleet operations.","https://www.hasanione.com/fleet/","#008c42","M2 5h13v13H2z M15 10h4l3 4v4h-7 M5 18a2 2 0 1 0 4 0 M16 18a2 2 0 1 0 4 0"],
+      ["Hasani Books Payroll","Manage employee attendance, payroll and payslips.","https://www.hasanione.com/payroll","#2463c6","M3 7h18v14H3z M7 7V4h10v3 M7 12h4 M7 16h3 M15 12h3 M15 16h3"]
+    ];
+var root=document.getElementById("apps"), labels={},base="https://hasani-workspace-api.onrender.com";
+root.className="apps tv-grid";
+for(var i=0;i<apps.length;i++){
+ var a=apps[i],card=document.createElement("a"),img=document.createElement("img"),name=document.createElement("h2"),status=document.createElement("div");
+ card.className="tv-tile";card.href=a[2];img.src=i===0?"assets/po-mobile.png":"assets/app"+i+".webp";img.alt="";name.textContent=a[0];status.className="tv-status";status.textContent="Online: — | Last Active: —";
+ card.appendChild(img);card.appendChild(name);card.appendChild(status);root.appendChild(card);
+ labels["00000000-0000-4000-8000-"+("00000000000"+(i+1)).slice(-12)]=status;
+}
+function refresh(){
+ var x=new XMLHttpRequest();x.open("GET",base+"/api/authenticated-online",true);x.timeout=10000;
+ function unavailable(){for(var k in labels)labels[k].textContent="Online: — | Last Active: —";document.getElementById("online-number").textContent="—";}
+ x.onerror=x.ontimeout=unavailable;x.onload=function(){try{if(x.status!==200)throw Error();var d=JSON.parse(x.responseText);unavailable();for(var j=0;j<d.apps.length;j++){var a=d.apps[j],l=labels[a.app_id];if(l){var t=a.last_active_at?new Date(new Date(a.last_active_at).getTime()+28800000):null;l.textContent="Online: "+(typeof a.active_users==="number"?a.active_users:"—")+" | Last Active: "+(t&&!isNaN(t.getTime())?t.toISOString().slice(0,16).replace("T"," ")+" MYT":"—");}}document.getElementById("online-number").textContent=d.complete?d.total_app_users:"—";}catch(e){unavailable();}};x.send();
+}
+refresh();setInterval(refresh,15000);
+})();
+</script>
   <script src="/config.js?v=20261213-2"></script>
   <script>
+    if(!document.documentElement.classList.contains("tv-performance")){
     let apps = [
       ["PO Tracker","Monitor and manage purchase orders efficiently.","https://www.hasanione.com/po","#0749d6","M6 4h12v17H6z M9 3h6v4H9z M9 11h6 M9 15h6 M9 18h4"],
       ["School Purchase","Manage school purchasing and supplies.","https://www.hasanione.com/school","#e99a00","M2 9l10-5 10 5-10 5z M6 12v5l6 3 6-3v-5 M22 9v8"],
@@ -1928,7 +1965,9 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
       document.getElementById("hour-logo-fill").setAttribute("width",1535*Number(parts.second)/60);document.querySelector(".books-fill").style.setProperty("--fill",Number(parts.second)/60*100+"%");
     }
     if(!document.documentElement.classList.contains("tv-performance")){tick();setInterval(tick,1000);}
-  </script>
+  
+}
+</script>
 <script>
 document.addEventListener("click",function(event){if(document.documentElement.classList.contains("tv-performance"))return;const card=event.target.closest(".apps>.card");if(!card)return;card.classList.remove("access-flash");void card.offsetWidth;card.classList.add("access-flash");},true);
 </script>
