@@ -171,6 +171,26 @@ app.post("/api/uniform-presence",async(req,res)=>{try{
  await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[UNIFORM_APP_ID,userKey]);
  return res.sendStatus(204);
 }catch{return res.sendStatus(503)}});
+const ASSET_APP_ID="00000000-0000-4000-8000-000000000006";
+app.post("/api/asset-presence",async(req,res)=>{try{
+ if(!["https://hasanione.com","https://www.hasanione.com"].includes(req.headers.origin))return res.sendStatus(403);
+ const auth=req.headers.authorization||"";
+ if(!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(auth))return res.status(401).json({error:"invalid_bearer_format"});
+ const base="https://yxbjxshtnrigqhrrgwlc.supabase.co";
+ const headers={Authorization:auth,apikey:"sb_publishable_0aL__5jzWQ6eL41wXrCuEA_yXz0SQM0"};
+ const get=path=>fetch(base+path,{headers,redirect:"error",signal:AbortSignal.timeout(7000)});
+ const identity=await get("/auth/v1/user");
+ if(!identity.ok)return res.status([401,403].includes(identity.status)?401:503).json({error:"identity_rejected",upstream_status:identity.status});
+ const user=await identity.json();
+ if(typeof user.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id)||user.is_anonymous===true)return res.status(401).json({error:"identity_not_eligible"});
+ const profile=await get("/rest/v1/profiles?select=id,is_active&id=eq."+encodeURIComponent(user.id));
+ if(!profile.ok)return res.status([401,403].includes(profile.status)?403:503).json({error:"profile_rejected",upstream_status:profile.status});
+ const rows=await profile.json();
+ if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==user.id||rows[0].is_active!==true)return res.status(403).json({error:"profile_not_active"});
+ const userKey=createHash("sha256").update(ASSET_APP_ID+":"+user.id).digest("hex");
+ await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[ASSET_APP_ID,userKey]);
+ return res.sendStatus(204);
+}catch{return res.status(503).json({error:"presence_unavailable"})}});
 app.get("/api/authenticated-online",async(req,res,next)=>{try{
  const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
  const q=await pool.query("SELECT a.id AS app_id,count(p.user_key) FILTER (WHERE p.last_seen>now()-interval '90 seconds')::int AS active_users,max(p.last_seen) AS last_active_at FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id WHERE a.enabled=true GROUP BY a.id");
