@@ -1392,20 +1392,7 @@ body::before{background:linear-gradient(180deg,rgba(4,26,61,.20),rgba(4,28,65,.8
           const id=visibleApps[index][6];
           if(id&&apiBase)fetch(apiBase+"/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,session_id:presenceId}),keepalive:true}).catch(()=>{});
         });
-        if(window.matchMedia("(hover: hover) and (pointer: fine)").matches){
-          let timer;
-          card.addEventListener("mouseenter",()=>{
-            clearTimeout(timer);
-            timer=setTimeout(()=>{
-              hoverTitle.textContent=visibleApps[index][0];
-              const thumbnail=card.querySelector(".preview");
-              hoverImage.src=thumbnail.currentSrc||thumbnail.src;
-              hoverImage.alt=visibleApps[index][0]+" login screen preview";
-              hoverPanel.classList.add("active");
-            },240);
-          });
-          card.addEventListener("mouseleave",()=>{clearTimeout(timer);hoverPanel.classList.remove("active")});
-        }
+
       });
       if(lastStatus.length)renderStatus(lastStatus);
       if(recentActivity.size)renderRecentActivity();
