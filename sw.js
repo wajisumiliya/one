@@ -1,5 +1,5 @@
 // Cache only the workspace shell, never proxied applications or their assets.
-const CACHE="hasani-workspace-shell-v4";
+const CACHE="hasani-workspace-shell-v5";
 const SHELL=new Set(["/","/index.html","/manifest.webmanifest","/assets/logo.webp","/assets/background.webp","/assets/hasanione-icon-32.png","/assets/hasanione-icon-180.png","/assets/hasanione-icon-192.png","/assets/hasanione-icon-512.png"]);
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
@@ -11,7 +11,7 @@ self.addEventListener("fetch",event=>{
  if(req.method!=="GET"||url.origin!==self.location.origin||!SHELL.has(url.pathname))return;
  event.respondWith((async()=>{
   try{
-   const res=await fetch(req,{cache:"no-cache"});
+   const res=await fetch(req,{cache:"reload"});
    if(res.ok){const cache=await caches.open(CACHE);await cache.put(req,res.clone());}
    return res;
   }catch(error){const cached=await caches.match(req,{cacheName:CACHE});if(cached)return cached;throw error;}
