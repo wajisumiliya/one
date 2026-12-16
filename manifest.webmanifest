@@ -1,6 +1,6 @@
 {
-  "name": "Hasani Digital Workspace",
-  "short_name": "Hasani One",
+  "name": "hasaniOne",
+  "short_name": "hasaniOne",
   "description": "Hasani company application portal",
   "id": "/",
   "start_url": "/",
@@ -10,16 +10,16 @@
   "theme_color": "#08285d",
   "icons": [
     {
-      "src": "assets/logo.webp",
-      "sizes": "any",
-      "type": "image/webp",
+      "src": "/assets/hasanione-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/assets/hasanione-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
