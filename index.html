@@ -1518,8 +1518,8 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
     // Original login screenshots are rendered over the approved hardware artwork.
     const showroomScenes=[
       [16,113,436,225,201,143,88,183],
-      [467,113,434,225,553,140,275,143],
-      [917,113,437,225,1009,141,269,142],
+      [467,113,434,224,553,140,275,143],
+      [917,113,437,224,1009,141,269,142],
       [1370,113,435,225,1432,147,313,153],
       [16,468,436,209,103,502,279,130],
       [467,468,435,209,0,0,0,0],
@@ -1533,8 +1533,11 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
         ? '<image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="matrix(264 -12 -29 145 578 508)"/>'
         : index===6
         ? '<image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="matrix(262 -2 -16 135 1032 494)"/>'
-        : '<image href="'+src+'" x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="none"/>';
-      return '<svg class="showroom-original" viewBox="'+[x,y,w,h].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/>'+screen+'</svg>';
+        : '<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="#f4f7fb"/><image href="'+src+'" x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="xMidYMid meet"/>';
+      const masks=[[40,338,70,15],[490,338,70,15],[940,338,70,15],[1390,338,70,15],[40,677,70,20],[490,677,70,20],[940,677,70,20],[1390,677,70,20]];
+      const [mx,my,mw,mh]=masks[index];
+      const clipId="scene-"+index;
+      return '<svg class="showroom-original" viewBox="'+[x,y,w,h].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><defs><clipPath id="'+clipId+'"><path d="M'+x+' '+y+'H'+(x+w)+'V'+(y+h)+'H'+(mx+mw)+'V'+Math.min(my,y+h)+'H'+mx+'V'+(y+h)+'H'+x+'Z"/></clipPath></defs><g clip-path="url(#'+clipId+')"><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/>'+screen+'</g></svg>';
     }
     function renderApps(records){
       apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(a.image),a.image,a.id]);
