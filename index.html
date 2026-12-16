@@ -1555,7 +1555,21 @@ html.tv-performance .header-right .clock .online-counter{font-size:clamp(9px,.8v
 html.tv-performance #holo-period{font-size:.38em!important}
 @media(max-width:899px){html.tv-performance .header-right .clock{width:auto!important;max-width:100%!important;padding:2px!important}html.tv-performance .header-right .clock #time{font-size:clamp(12px,3vw,22px)!important}html.tv-performance .header-right .clock #date,html.tv-performance .header-right .clock .online-counter{font-size:8px!important}}
 </style>
-</head>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+ if(!document.documentElement.classList.contains("tv-performance"))return;
+ var books=document.querySelector(".books-fill"),color=books&&books.querySelector(".books-color"),group=document.querySelector(".header-group-center svg"),rect=document.getElementById("hour-logo-fill");
+ if(!books||!color||!group||!rect)return;
+ function updateLogos(){
+ var seconds=new Date().getSeconds(),fraction=seconds/60,w=books.clientWidth,h=books.clientHeight;
+ color.style.setProperty("clip-path","none","important");
+ color.style.setProperty("-webkit-clip-path","none","important");
+ color.style.setProperty("clip","rect(0px,"+Math.round(w*fraction)+"px,"+h+"px,0px)","important");
+ rect.setAttribute("width",String(1535*fraction));
+ }
+ updateLogos();setInterval(updateLogos,1000);
+});
+</script></head>
 <body>
   <div class="glow-band"></div>
   <main>
