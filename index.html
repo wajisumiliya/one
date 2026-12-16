@@ -1574,7 +1574,11 @@ document.addEventListener("DOMContentLoaded",function(){
  }
  updateLogos();setInterval(updateLogos,1000);
 });
-</script></head>
+</script><style id="tv-static-dashboard">
+html.tv-performance body::after,html.tv-performance .apps>.card::before,html.tv-performance .apps>.card::after,html.tv-performance .photo-scene::after{animation:none!important;transition:none!important}
+html.tv-performance .apps>.card:hover,html.tv-performance .apps>.card:hover .preview,html.tv-performance .apps>.card:hover .photo-scene,html.tv-performance .apps>.card:hover .showroom-original,html.tv-performance .apps>.card:hover .symbol{transform:none!important;scale:1!important;translate:none!important}
+html.tv-performance .apps>.card:hover .photo-scene::after{display:none!important}
+</style></head>
 <body>
   <div class="glow-band"></div>
   <main>
@@ -1832,7 +1836,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
         const data=await response.json();
         if(!data.complete||!Number.isInteger(data.total_app_users)||data.total_app_users<0)throw Error("Incomplete application coverage");
         const nextCount=data.total_app_users.toLocaleString();
-        if(onlineNumber.textContent!==nextCount){onlineNumber.textContent=nextCount;onlineNumber.classList.remove("count-flash");void onlineNumber.offsetWidth;onlineNumber.classList.add("count-flash");}
+        if(onlineNumber.textContent!==nextCount){onlineNumber.textContent=nextCount;if(!document.documentElement.classList.contains("tv-performance")){onlineNumber.classList.remove("count-flash");void onlineNumber.offsetWidth;onlineNumber.classList.add("count-flash");}}
         onlineCounter.classList.add("ready");
       }catch{
         onlineNumber.textContent="—";
@@ -1876,7 +1880,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
 
     // Deterministic, low-density celebratory particles; no tracking or extra dependencies.
     const particlesRoot=document.getElementById("celebration-particles");
-    if(particlesRoot && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    if(particlesRoot && !document.documentElement.classList.contains("tv-performance") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
       const fragment=document.createDocumentFragment();
       for(let i=0;i<(window.matchMedia("(max-width:899px)").matches?18:46);i++){
         const p=document.createElement("i");
