@@ -1447,6 +1447,13 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
 .apps>.card .recent-access span{white-space:nowrap!important}
 }
 </style>
+<style>
+/* PO Tracker: preserve the complete phone and pedestal from the approved scene. */
+.apps>.card .showroom-art[data-showroom="0"]{background-size:420% 368%;background-position:1% 18.5%}
+@media(max-width:600px) and (orientation:portrait){
+.apps>.card .showroom-art[data-showroom="0"]{aspect-ratio:1.82;max-width:100%;width:auto;height:100%;max-height:100%;background-size:420% 368%;background-position:1% 18.5%}
+}
+</style>
 </head>
 <body>
   <div class="glow-band"></div>
@@ -1529,7 +1536,11 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
         </article>`).join("");
       appRoot.querySelectorAll(".card").forEach((card,index)=>{
         const link=card.querySelector(".card-hitarea");
+        // Mobile uses the same tab so native Back returns to the portal.
+        const mobileNavigation=()=>window.matchMedia("(max-width: 899px) and (pointer: coarse)").matches || window.matchMedia("(max-width: 600px)").matches;
+        if(mobileNavigation())link.target="_self";
         link.addEventListener("click",()=>{
+          link.target=mobileNavigation()?"_self":"_blank";
           const id=visibleApps[index][6];
           if(id&&apiBase)fetch(apiBase+"/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,session_id:presenceId}),keepalive:true}).catch(()=>{});
         });
