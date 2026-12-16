@@ -1391,6 +1391,39 @@ main>header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minm
 @media(hover:hover) and (pointer:fine){.apps>.card:hover{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 70%,#a8e8ff 30%)!important}.apps>.card:hover .showroom-art{filter:brightness(1.12) saturate(1.08)}}
 @media(max-width:899px){main>header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:3px!important}.workspace-heading{font-size:clamp(7px,1.6vw,15px);letter-spacing:0}.apps>.card h2{font-size:clamp(9px,2.2vw,17px)!important}.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{flex-direction:column!important;gap:1px!important}.recent-access span+span{border:0;padding:0}}
 </style>
+<style>
+/* Responsive showroom: final layout rules for desktop, TV and phones. */
+main>header{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important}
+.header-left,.header-right{display:flex!important;align-items:center!important;width:auto!important;flex:0 1 auto!important;min-width:0!important;gap:8px!important}
+.header-right{margin-left:auto!important;justify-content:flex-end!important}
+.header-left .brand,.header-right .one-brand{flex:0 0 auto!important;height:clamp(30px,7dvh,80px)!important;padding:4px 8px!important}
+.header-left .brand{width:clamp(115px,17vw,360px)!important}
+.header-right .one-brand{width:clamp(95px,12vw,260px)!important}
+.header-left .brand img,.header-right .one-logo{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important}
+main>.apps{grid-template-columns:repeat(var(--auto-cols,4),minmax(0,1fr))!important;grid-template-rows:repeat(var(--auto-rows,2),minmax(0,1fr))!important}
+@media(max-width:899px),(max-aspect-ratio:5/6){
+main{grid-template-rows:clamp(44px,8dvh,65px) minmax(0,1fr)!important;gap:5px!important;padding:5px!important}
+main>header{gap:4px!important}
+.header-left,.header-right{gap:3px!important}
+.header-left .brand{width:clamp(68px,25vw,180px)!important}
+.header-right .one-brand{width:clamp(55px,19vw,145px)!important}
+.header-left .brand,.header-right .one-brand{height:clamp(25px,4.8dvh,45px)!important;padding:2px!important}
+.header-right .clock{font-size:clamp(7px,1.8vw,12px)!important;white-space:nowrap!important;min-width:0!important;padding:3px!important}
+.header-left .workspace-tools{gap:2px!important}
+.header-left .tool-button{min-width:20px!important;min-height:24px!important;padding:2px!important}
+main>.apps{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;gap:6px!important;padding:0!important}
+.apps>.card,.apps>.card:nth-child(n+5){border-radius:9px!important;grid-template-rows:minmax(0,1fr) auto auto!important;min-width:0!important}
+.apps>.card .media,.apps>.card:nth-child(n+5) .media{min-height:0!important}
+.apps>.card .content,.apps>.card:nth-child(n+5) .content{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:3px 4px!important}
+.apps>.card .symbol,.apps>.card:nth-child(n+5) .symbol{width:18px!important;height:18px!important;min-width:18px!important;margin:0!important;flex:0 0 18px!important;border-radius:5px!important}
+.apps>.card .symbol svg{width:12px!important;height:12px!important}
+.apps>.card h2{font-size:clamp(10px,3vw,19px)!important;line-height:1.1!important;margin:0!important;white-space:normal!important}
+.apps>.card p{display:none!important}
+.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{font-size:clamp(8px,2.1vw,13px)!important;line-height:1.1!important;flex-direction:column!important;gap:1px!important;padding:2px!important;margin:0 0 3px!important;width:96%!important}
+.recent-access span+span{border:0!important;padding:0!important}
+}
+@media(max-width:360px){.header-left .brand{width:72px!important}.header-right .one-brand{width:56px!important}.header-right .clock{font-size:7px!important}}
+</style>
 </head>
 <body>
   <div class="glow-band"></div>
@@ -1407,7 +1440,7 @@ main>header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minm
       <div class="celebration-ribbon"></div>
       <div class="celebration-particles" id="celebration-particles"></div>
     </div>
-    <header><div class="header-left"><div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div><div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div></div><div class="workspace-heading">ONE WORK SPACE</div><div class="header-right"><div class="one-brand"><img class="one-logo" src="assets/hasanione.png" alt="HasaniOne"></div><div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div></div></header>
+    <header><div class="header-left"><div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div><div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div></div><div class="header-right"><div class="one-brand"><img class="one-logo" src="assets/hasanione.png" alt="HasaniOne"></div><div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div></div></header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
     <div class="hover-preview" id="hover-preview" aria-hidden="true"><div class="hover-top"><span id="hover-title"></span><span class="hover-tag">LOGIN SCREEN PREVIEW</span></div><img id="hover-image" alt=""></div>
