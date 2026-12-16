@@ -1278,6 +1278,10 @@ body::before{background:linear-gradient(180deg,rgba(7,28,66,.62),rgba(11,46,99,.
 .header-right .one-brand{box-sizing:border-box!important;padding:4px 8px!important}
 .header-right .one-logo{transform:none!important;object-fit:contain!important;object-position:center!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}
 @media(max-width:899px){.header-right .one-brand{padding:2px!important}}
+/* Compact logo plaques: no oversized empty white space. */
+.header-right .one-brand{width:clamp(90px,10vw,240px)!important;padding:3px 5px!important}
+.header-left .brand{padding:3px 5px!important}
+@media(max-width:899px){.header-right .one-brand,.header-left .brand{width:0!important;padding:2px!important}}
 </style>
 </head>
 <body>
