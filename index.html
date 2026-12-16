@@ -1274,6 +1274,10 @@ body::before{background:linear-gradient(180deg,rgba(7,28,66,.62),rgba(11,46,99,.
 .apps.expanded-grid .card .symbol{width:clamp(16px,2.7dvh,55px);height:clamp(16px,2.7dvh,55px)}
 .apps.expanded-grid .card .recent-access{font-size:clamp(8px,min(.7vw,1.3dvh),19px)!important}
 .apps.expanded-grid .card .preview{height:100%!important;object-fit:contain!important}
+/* Preserve complete original HasaniOne artwork at every viewport. */
+.header-right .one-brand{box-sizing:border-box!important;padding:4px 8px!important}
+.header-right .one-logo{transform:none!important;object-fit:contain!important;object-position:center!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}
+@media(max-width:899px){.header-right .one-brand{padding:2px!important}}
 </style>
 </head>
 <body>
