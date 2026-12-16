@@ -1454,7 +1454,12 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
 .apps>.card .showroom-art[data-showroom="0"]{aspect-ratio:1.82;max-width:100%;width:auto;height:100%;max-height:100%;background-size:420% 368%;background-position:1% 18.5%}
 }
 </style>
-<style>.apps>.card .media.device-stage{display:flex!important;align-items:center!important;justify-content:center!important;background:#10243e!important}.showroom-original{display:block;width:100%;height:100%;min-height:0;overflow:hidden;transition:filter .2s ease}@media(hover:hover){.apps>.card:hover .showroom-original{filter:brightness(1.08)}}@media(prefers-reduced-motion:reduce){.showroom-original{transition:none}}</style></head>
+<style>.apps>.card .media.device-stage{display:flex!important;align-items:center!important;justify-content:center!important;background:#10243e!important}.showroom-original{display:block;width:100%;height:100%;min-height:0;overflow:hidden;transition:filter .2s ease}@media(hover:hover){.apps>.card:hover .showroom-original{filter:brightness(1.08)}}@media(prefers-reduced-motion:reduce){.showroom-original{transition:none}}</style><style>
+.apps>.card,.apps>.card:nth-child(n+5){background:linear-gradient(155deg,#142c46,#071323)!important;border-color:color-mix(in srgb,var(--accent) 65%,#fff)!important;box-shadow:0 5px 22px #0007,inset 0 0 1px #fff!important}
+.apps>.card .media.device-stage{background:#102f50!important}
+.apps>.card .showroom-original{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px #0005)}
+@media(hover:hover){.apps>.card:hover{box-shadow:0 0 20px color-mix(in srgb,var(--accent) 50%,transparent)!important}}
+</style></head>
 <body>
   <div class="glow-band"></div>
   <main>
@@ -1516,29 +1521,9 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
       return {cols:portrait?2:4,rows:portrait?4:2,capacity:8};
     }
     // Original login screenshots are rendered over the approved hardware artwork.
-    const showroomScenes=[
-      [16,113,436,225,198,140,92,187],
-      [467,113,434,224,552,139,277,145],
-      [917,113,437,224,1007,139,273,146],
-      [1370,113,435,225,1430,146,317,155],
-      [16,468,436,209,99,500,285,134],
-      [467,468,435,209,0,0,0,0],
-      [917,468,437,209,0,0,0,0],
-      [1370,468,435,209,1450,492,293,129]
-    ];
-    function showroomScreen(index,image,name){
-      const [x,y,w,h,sx,sy,sw,sh]=showroomScenes[index]||showroomScenes[0];
-      const src=esc(index===0?"assets/po-mobile.png":safeImage(image));
-      const screenId="screen-"+index;
-      const sceneHeight=index<4?221:206;
-      const polygon=index===5?"577,502 832,490 805,654 543,641":index===6?"1030,490 1288,490 1280,623 1014,623":null;
-      const matrix=index===5?"matrix(255 -12 -34 151 577 502)":"matrix(258 0 -16 133 1030 490)";
-      const shape=polygon?'<polygon points="'+polygon+'"/>':'<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" rx="'+(index===0?5:0)+'"/>';
-      const screen=polygon
-        ? '<g clip-path="url(#'+screenId+')"><polygon points="'+polygon+'" fill="#101820"/><image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="'+matrix+'"/></g>'
-        : '<g clip-path="url(#'+screenId+')"><rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="#101820"/><image href="'+src+'" x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="xMidYMid meet"/></g>';
-      return '<svg class="showroom-original" viewBox="'+[x,y,w,Math.min(h,sceneHeight)].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><defs><clipPath id="'+screenId+'">'+shape+'</clipPath></defs><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/><rect x="'+(x+23)+'" y="'+(index<4?334:674)+'" width="76" height="12" fill="#10243e"/>'+screen+'</svg>';
-    }
+    const showroomColors=['#35baff','#e7ba49','#32d4db','#f66b8c','#ad78ff','#8a80ff','#45d99b','#459aff'];
+function showroomScreen(i,image,name){const phone=i===0,tablet=i===5,projector=i===4,laptop=i===6,tv=i===3;let x=phone?155:tablet?75:45,y=phone?10:22,w=phone?90:tablet?250:310,h=phone?204:tablet?166:174;let frame=phone?8:tablet?9:8;let src=esc(phone?'assets/po-mobile.png':safeImage(image));return '<svg class="showroom-original" role="img" aria-label="'+esc(name)+' original login screenshot" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wall'+i+'" x2="0" y2="1"><stop stop-color="#102f50"/><stop offset="1" stop-color="#42647c"/></linearGradient><linearGradient id="metal'+i+'" x2="0" y2="1"><stop stop-color="#e3e9ef"/><stop offset="1" stop-color="#63798e"/></linearGradient><linearGradient id="desk'+i+'" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#64768a"/><stop offset=".12" stop-color="#344659"/><stop offset="1" stop-color="#111c2b"/></linearGradient><radialGradient id="spot'+i+'"><stop stop-color="'+showroomColors[i]+'" stop-opacity=".55"/><stop offset="1" stop-color="#07172c" stop-opacity="0"/></radialGradient></defs><rect width="400" height="240" fill="url(#wall'+i+')"/><ellipse cx="200" cy="100" rx="195" ry="130" fill="url(#spot'+i+')"/><rect y="197" width="400" height="43" fill="url(#desk'+i+')"/><ellipse cx="200" cy="222" rx="145" ry="9" fill="#000" opacity=".35"/>'+(!phone&&!tablet&&!projector&&!laptop&&!tv?'<path d="M183 190H217L225 219H175Z" fill="url(#metal'+i+')"/><rect x="147" y="218" width="106" height="5" rx="2" fill="#c6d2db"/>':'')+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(phone?14:8)+'" fill="'+(projector?'#cdd5dd':'#111820')+'" stroke="#8b9eaf" stroke-width="2"/><rect x="'+(x+frame)+'" y="'+(y+frame)+'" width="'+(w-2*frame)+'" height="'+(h-2*frame)+'" fill="#111820"/><image href="'+src+'" x="'+(x+frame)+'" y="'+(y+frame)+'" width="'+(w-2*frame)+'" height="'+(h-2*frame)+'" preserveAspectRatio="xMidYMid meet"/>'+(laptop?'<path d="M45 196H355L382 217H18Z" fill="url(#metal'+i+')"/><rect x="90" y="199" width="220" height="9" rx="2" fill="#25384a"/>':tv?'<path d="M75 196L55 217M325 196L345 217" stroke="#111820" stroke-width="6"/>':projector?'<rect x="150" y="211" width="100" height="20" rx="5" fill="#c8d3de"/><circle cx="230" cy="221" r="8" fill="#153c65"/>':tablet?'<path d="M170 189H230L260 219H140Z" fill="#34465b"/>':'')+'</svg>'}
+
     function renderApps(records){
       apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(a.image),a.image,a.id]);
       const layout=chooseLayout(apps.length);
