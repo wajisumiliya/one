@@ -1212,7 +1212,18 @@
       .celebration-aurora,.celebration-stars{animation:none!important}
       .celebration-particles,.celebration-burst{display:none!important}
     }
-  .brand{left:clamp(110px,10vw,220px)!important;transform:none!important;margin:0!important;position:absolute!important;width:clamp(100px,19vw,420px)!important}.one-logo{position:absolute;right:clamp(150px,13vw,500px);top:5%;height:85%;width:clamp(90px,17vw,380px);object-fit:contain}.workspace-tagline{display:none!important}@media(max-width:899px){.brand{left:12vw!important;width:25vw!important}.one-logo{right:30vw;width:23vw;height:80%}}</style>
+  .brand{left:clamp(110px,10vw,220px)!important;transform:none!important;margin:0!important;position:absolute!important;width:clamp(100px,19vw,420px)!important}.one-logo{position:absolute;right:clamp(150px,13vw,500px);top:5%;height:85%;width:clamp(90px,17vw,380px);object-fit:contain}.workspace-tagline{display:none!important}@media(max-width:899px){.brand{left:12vw!important;width:25vw!important}.one-logo{right:30vw;width:23vw;height:80%}}
+/* Matched brand containers and responsive alignment */
+main>header{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important}
+.header-left,.header-right{display:flex;align-items:center;gap:clamp(5px,.65vw,18px);height:100%;min-width:0;max-width:49%}
+.header-left .workspace-tools{position:static!important;transform:none!important;flex-shrink:0;align-items:center}
+.header-left .brand,.header-right .one-brand{position:static!important;transform:none!important;margin:0!important;width:clamp(80px,16vw,360px)!important;height:clamp(28px,7dvh,78px)!important;min-width:0;padding:4px 9px!important;border:0!important;border-radius:10px!important;background:#fff!important;box-shadow:0 3px 12px #06172b35!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.header-left .brand img,.header-right .one-logo{position:static!important;display:block;width:100%!important;height:100%!important;object-fit:contain!important;max-height:100%}
+.header-right .clock{position:static!important;transform:none!important;margin:0!important;max-width:none!important;flex-shrink:0}
+.card .preview-wrap{display:flex!important;align-items:center!important;justify-content:center!important}
+.card .preview{width:100%!important;height:100%!important;object-fit:contain!important;max-height:100%!important;aspect-ratio:auto!important}
+@media(max-width:899px){.header-left,.header-right{gap:3px}.header-left .brand,.header-right .one-brand{width:clamp(55px,21vw,180px)!important;padding:2px 4px!important;height:clamp(25px,6dvh,48px)!important}.header-right .clock{padding:2px 3px!important}.header-left .workspace-tools{gap:2px}}
+</style>
 </head>
 <body>
   <div class="glow-band"></div>
@@ -1229,11 +1240,7 @@
       <div class="celebration-ribbon"></div>
       <div class="celebration-particles" id="celebration-particles"></div>
     </div>
-    <header>
-      <div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div><img class="one-logo" src="assets/hasanione.png" alt="HasaniOne">
-      <div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div>
-      <div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div>
-    </header>
+    <header><div class="header-left"><div class="workspace-tools"><button type="button" class="tool-button" id="previous-apps" aria-label="Previous applications" hidden>‹</button><button type="button" class="tool-button" id="next-apps" aria-label="More applications" hidden>›</button><button type="button" class="tool-button" id="announcement-open" aria-label="Company announcements" title="Company announcements" hidden>🔔<span id="announcement-count"></span></button><button type="button" class="tool-button" id="install-app" aria-label="Install Hasani Workspace" title="Install on device" hidden>⬇</button><button type="button" class="tool-button kiosk-toggle" id="kiosk-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full-screen mode (Esc to exit)" hidden><svg class="kiosk-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div><div class="brand"><img src="assets/logo.webp" alt="Hasani Books logo"></div></div><div class="header-right"><div class="one-brand"><img class="one-logo" src="assets/hasanione.png" alt="HasaniOne"></div><div class="clock"><span id="date"></span><time id="time"></time><div class="online-counter" id="online-counter" title="Active Hasani Workspace browser sessions in the past 65 seconds"><span class="online-dot" aria-hidden="true"></span><span>Online Now:</span> <strong id="online-number">—</strong></div></div></div></header>
 
     <section class="apps" id="apps" aria-label="Business applications"></section>
     <div class="hover-preview" id="hover-preview" aria-hidden="true"><div class="hover-top"><span id="hover-title"></span><span class="hover-tag">LOGIN SCREEN PREVIEW</span></div><img id="hover-image" alt=""></div>
