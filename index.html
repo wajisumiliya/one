@@ -1314,6 +1314,17 @@ main>.apps{gap:clamp(8px,1.5dvh,20px) clamp(8px,1.1vw,24px)!important}
 .apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{position:static!important;align-self:center!important;justify-self:center!important;margin:0 0 5px!important;width:94%!important;padding:3px 4px!important;box-sizing:border-box!important}
 .header-right .one-brand{width:clamp(100px,12vw,270px)!important}
 @media(max-width:899px){main>.apps{gap:5px!important}.header-right .one-brand{width:0!important}.apps>.card .recent-access,.apps>.card:nth-child(n+5) .recent-access{margin-bottom:2px!important;padding:1px 2px!important}.apps>.card .content,.apps>.card:nth-child(n+5) .content{padding-bottom:2px!important}}
+
+/* Stable TV and fullscreen rendering: no staggered card compositing. */
+.apps>.card,.apps>.card:nth-child(n+5),.apps>.card .media,.apps>.card .preview-wrap,.apps>.card .preview,.apps>.card .content,.apps>.card .symbol,.brand,.clock{animation:none!important;animation-delay:0s!important;opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;will-change:auto!important}
+.apps>.card .preview,.apps>.card:nth-child(n+5) .preview{object-fit:contain!important;object-position:center!important;width:100%!important;height:100%!important;max-height:100%!important}
+.apps>.card .preview-wrap{background:#071e3d!important}
+@media(min-width:900px) and (orientation:landscape){
+main>.apps{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;min-height:0!important}
+.apps>.card,.apps>.card:nth-child(n+5){grid-column:auto!important;grid-row:auto!important;min-height:0!important;min-width:0!important}
+}
+body::before,body::after,.celebration-layer,.celebration-layer *{animation:none!important;will-change:auto!important}
+.celebration-layer{display:none!important}
 </style>
 </head>
 <body>
@@ -1391,7 +1402,7 @@ main>.apps{gap:clamp(8px,1.5dvh,20px) clamp(8px,1.1vw,24px)!important}
       appRoot.innerHTML=visibleApps.map(([name,desc,url,accent,path,image,id],i)=>`
         <article class="card" style="--accent:${esc(/^#[0-9a-f]{6}$/i.test(accent)?accent:"#1550a3")};--order:${i}">
           <div class="media"><div class="preview-wrap">
-            <img class="preview" src="${esc(safeImage(image||"assets/app"+(page*pageCapacity+i)+".webp"))}" alt="${esc(name)} login screen" loading="lazy">
+            <img class="preview" src="${esc(safeImage(image||"assets/app"+(page*pageCapacity+i)+".webp"))}" alt="${esc(name)} login screen" loading="eager" decoding="async">
           </div></div>
           <div class="content"><div class="symbol"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="${esc(path)}"/></svg></div><h2>${esc(name)}</h2><p>${esc(desc)}</p></div>
