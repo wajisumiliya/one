@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hasani Workspace | Super Admin</title><meta name="robots" content="noindex,nofollow">
+<title>hasaniOne | Super Admin</title><meta name="robots" content="noindex,nofollow">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{font:15px Arial,Helvetica,sans-serif;background:linear-gradient(145deg,#071b3d,#153c77);color:#eef5ff;margin:0;min-height:100dvh}
 header{padding:22px clamp(14px,3vw,40px);display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #ffffff24}
@@ -25,16 +25,18 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:9px;border-bottom:1px solid #ffffff22}
 .small{font-size:12px;color:#bfcee2}
 @media(max-width:780px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-wrap:wrap}}
+
+:root{color-scheme:light}body{background:#eef3f9;color:#142b4d;font:15px system-ui,Arial,sans-serif;min-height:100vh}header{background:#0b2144;color:white;padding:16px 28px;position:sticky;top:0;z-index:5;box-shadow:0 3px 15px #0b214420}header a{color:#e6efff;text-decoration:none}.branding{display:flex;align-items:center;gap:18px}.branding img{width:160px;height:38px;object-fit:contain;background:white;border-radius:7px;padding:4px}h1{font-size:22px}h2{font-size:21px}main{width:100%;max-width:1800px;padding:18px 24px 40px}.status{color:#345479;font-size:14px}.panel{background:white;border:1px solid #dce5f0;border-radius:14px;box-shadow:0 4px 18px #173c7010;padding:24px;margin-bottom:18px}.small,label,.item span{color:#536780}.item{background:#f7f9fc;border:1px solid #e1e8f2}.item span{overflow-wrap:anywhere;min-width:0;flex:2}button{background:#174785;color:white;border-radius:8px}button.secondary{background:#e7eef8;color:#174785}button.danger{background:#fee8e8;color:#a51e2b}input,textarea,select{border-color:#cbd7e5;min-width:0}input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #5287c9;outline-offset:2px}th{background:#edf3fa;color:#345479}th,td{border-bottom:1px solid #e2e8f0;padding:12px}#workspace{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}.sidebar{background:#10284d;color:white;padding:20px 12px;border-radius:14px;display:grid;gap:8px;position:sticky;top:100px}.sidebar strong{font-size:12px;letter-spacing:.12em;color:#a9bedb;padding:10px}.sidebar button{text-align:left;background:transparent;font-weight:500}.sidebar button.active,.sidebar button:hover{background:#254b82}.sidebar #side-logout{color:#ffc4c4;margin-top:20px}.admin-content{min-width:0}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}.summary>div{background:white;border:1px solid #dce5f0;border-radius:12px;padding:20px;display:grid;gap:8px}.summary strong{font-size:30px;color:#174785}.summary small{color:#536780}#login{max-width:420px;margin:8vh auto;padding:36px}body:has(#login:not(.hidden)){background:linear-gradient(135deg,#091b38,#234c83)}body:has(#login:not(.hidden)) .status{color:#dce8fa;text-align:center}#login h2,#login>p{text-align:center}#login input[type=password],#login input[type=text],#login button{width:100%}.shield{margin:0 auto 20px;background:#eaf0fa;color:#174785;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:32px;font-weight:bold}.password-toggle{flex-direction:row;align-items:center;margin-top:12px}#recent-app-activity,#report-apps,#report-days{overflow-x:auto}#live-online-panel [style*="color:#c6daf7"]{color:#345479!important}@media(max-width:780px){main{padding:12px}header{padding:12px}.branding img{width:110px}h1{font-size:18px}#workspace{grid-template-columns:1fr;gap:12px}.sidebar{position:static;display:flex;flex-wrap:wrap}.sidebar strong{width:100%}.sidebar #side-logout{margin:0}.summary{gap:6px}.summary>div{padding:10px}.summary strong{font-size:23px}.panel{padding:14px}#login{margin:5vh auto;padding:24px}.item strong{min-width:100%}}
 </style></head><body>
-<header><h1>Hasani Workspace · Super Admin</h1><nav><a href="/">Back to Workspace</a></nav></header>
+<header><div class="branding"><img src="/assets/logo.webp" alt="Hasani Books"><h1>Super Admin</h1></div><nav><a href="/">← Back to Workspace</a></nav></header>
 <main>
 <div id="notice" class="status" role="status" aria-live="polite"></div>
 <section id="setup" class="panel"><h2>Connect Workspace API</h2>
 <p>Configure <code>window.HASANI_API_BASE</code> in <code>config.js</code> with your separately deployed Render API URL. Admin access requires that backend and its PostgreSQL database.</p></section>
-<section id="login" class="panel hidden"><h2>Administrator sign in</h2>
-<form id="login-form"><label>Admin password <input id="pass" type="password" required minlength="12" autocomplete="current-password" style="max-width:360px"></label>
-<div class="form-actions"><button type="submit">Sign in</button></div></form></section>
-<div id="workspace" class="hidden">
+<section id="login" class="panel hidden"><div class="shield" aria-hidden="true">✓</div><h2>Welcome back</h2><p class="small">hasaniOne Administration Portal</p>
+<form id="login-form"><label>Admin password <input id="pass" type="password" required minlength="12" autocomplete="current-password" placeholder="Enter administrator password"></label>
+<label class="password-toggle"><input type="checkbox" id="show-pass"> Show password</label><div class="form-actions"><button type="submit">Secure Sign In →</button></div></form><p class="small">Restricted to authorised administrators</p></section>
+<div id="workspace" class="hidden"><aside class="sidebar"><strong>WORKSPACE</strong><button data-page="overview">Overview</button><button data-page="activity">Live Activity</button><button data-page="applications">Applications</button><button data-page="announcements">Announcements</button><button data-page="reports">Usage Reports</button><button id="side-logout">Sign out</button></aside><div class="admin-content"><h2 id="page-heading">Administration Overview</h2><div id="summary" class="summary"><div><small>Applications</small><strong id="app-total">—</strong></div><div><small>Active sessions</small><strong id="session-total">—</strong></div><div><small>Published announcements</small><strong id="announcement-total">—</strong></div></div>
 <section class="panel" id="live-online-panel" aria-label="Live online sessions">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div>
@@ -49,12 +51,12 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid #ffffff22}
   </div>
   <p id="online-updated" class="small" role="status" aria-live="polite"></p>
 </section>
-<section class="panel" aria-label="Recent application access">
+<section class="panel" id="activity-panel" aria-label="Recent application access">
   <div class="form-actions" style="justify-content:space-between;align-items:center"><h2>Recent application access (5 min)</h2><button type="button" class="secondary" id="refresh-app-activity">Refresh</button></div>
   <p class="small">Distinct Workspace browser sessions that opened each application in the last five minutes. These are not confirmed logged-in users inside Payroll, Fleet, or other separate websites.</p>
   <div id="recent-app-activity"></div><p id="recent-app-updated" class="small"></p>
 </section>
-<section class="panel"><div class="form-actions" style="justify-content:space-between"><h2>Manage applications</h2><button class="secondary" id="logout" type="button">Log out</button></div>
+<section class="panel" id="applications-panel"><div class="form-actions" style="justify-content:space-between"><h2>Manage applications</h2><button class="secondary" id="logout" type="button">Log out</button></div>
 <p class="small">Changes are stored in PostgreSQL and appear on the public dashboard after refresh. Uploaded screenshots must be placed in the repository's assets folder.</p>
 <div id="app-list" class="list"></div>
 <form id="app-form">
@@ -70,17 +72,17 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid #ffffff22}
 </div>
 <div class="form-actions"><button type="submit">Save application</button><button type="button" class="secondary" id="app-reset">Clear form</button></div>
 </form></section>
-<section class="panel"><h2>Announcements</h2><div id="announcement-list" class="list"></div>
+<section class="panel" id="announcements-panel"><h2>Announcements</h2><div id="announcement-list" class="list"></div>
 <form id="announcement-form"><input type="hidden" id="announcement-id">
 <div class="form-grid"><label>Heading<input id="announcement-title" maxlength="120" required></label>
 <label>Published <select id="announcement-enabled"><option value="true">Yes</option><option value="false">No</option></select></label>
 <label class="wide">Message<textarea id="announcement-body" maxlength="1500" required></textarea></label></div>
 <div class="form-actions"><button type="submit">Save announcement</button><button type="button" class="secondary" id="announcement-reset">Clear form</button></div>
 </form></section>
-<section class="panel"><h2>Usage reports</h2><p class="small">Counts represent clicks or taps on this portal, not employee identities, actual sign-ins, or application usage within another website.</p>
+<section class="panel" id="reports-panel"><h2>Usage reports</h2><p class="small">Counts represent clicks or taps on this portal, not employee identities, actual sign-ins, or application usage within another website.</p>
 <div class="form-actions"><label>Reporting period <select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label><button id="refresh-report" type="button">Refresh report</button><button id="refresh-status" type="button" class="secondary">Check application status now</button></div>
 <div class="grid"><div><h3>Launches by application</h3><div id="report-apps"></div></div><div><h3>Daily launches</h3><div id="report-days"></div></div></div></section>
-</div>
+</div></div>
 </main><script src="/config.js?v=20261213-2"></script><script>
 (()=>{
 "use strict";
@@ -88,7 +90,11 @@ const api=(window.HASANI_API_BASE||"").replace(/\/$/,"");
 const $=id=>document.getElementById(id);
 let token="",apps=[],announcements=[];
 function info(message){$("notice").textContent=message}
-function show(id){["setup","login","workspace"].forEach(name=>$(name).classList.toggle("hidden",name!==id))}
+function show(id){if(id==="workspace")selectPage("overview");["setup","login","workspace"].forEach(name=>$(name).classList.toggle("hidden",name!==id))}
+function selectPage(page){const ids=["live-online-panel","activity-panel","applications-panel","announcements-panel","reports-panel"];const visible={overview:ids.slice(0,2),activity:ids.slice(0,2),applications:[ids[2]],announcements:[ids[3]],reports:[ids[4]]}[page];ids.forEach(id=>$(id).classList.toggle("hidden",!visible.includes(id)));$("summary").classList.toggle("hidden",page!=="overview");$("page-heading").textContent={overview:"Administration Overview",activity:"Live Activity",applications:"Application Management",announcements:"Announcements",reports:"Usage Reports"}[page];document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page))}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>selectPage(b.dataset.page)));
+$("side-logout").addEventListener("click",()=>$("logout").click());
+$("show-pass").addEventListener("change",e=>$("pass").type=e.target.checked?"text":"password");
 function textNode(el,t){el.textContent=String(t??"")}
 function button(label,callback,cls="secondary"){const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.addEventListener("click",callback);return b}
 function row(parent,title,description,actions){
@@ -112,7 +118,7 @@ async function request(path,options={}){
 function resetApp(){["app-id","app-title","app-url","app-desc"].forEach(id=>$(id).value="");$("app-color").value="#1550a3";$("app-image").value="assets/app0.webp";$("app-order").value="8";$("app-enabled").value="true"}
 function resetAnnouncement(){["announcement-id","announcement-title","announcement-body"].forEach(id=>$(id).value="");$("announcement-enabled").value="true"}
 async function refreshApps(){
- apps=await request("/api/admin/apps");const list=$("app-list");list.replaceChildren();
+ apps=await request("/api/admin/apps");$("app-total").textContent=apps.length;const list=$("app-list");list.replaceChildren();
  for(const a of apps){
   row(list,a.title,(a.enabled?"Visible":"Hidden")+" · "+a.url,[
    button("Edit",()=>{ $("app-id").value=a.id;$("app-title").value=a.title;$("app-url").value=a.url;$("app-desc").value=a.description;$("app-image").value=a.image;$("app-color").value=a.color;$("app-order").value=a.sort_order;$("app-enabled").value=String(a.enabled);$("app-form").scrollIntoView({behavior:"smooth",block:"center"}) }),
@@ -121,7 +127,7 @@ async function refreshApps(){
  }
 }
 async function refreshAnnouncements(){
- announcements=await request("/api/admin/announcements");const list=$("announcement-list");list.replaceChildren();
+ announcements=await request("/api/admin/announcements");$("announcement-total").textContent=announcements.filter(a=>a.enabled).length;const list=$("announcement-list");list.replaceChildren();
  for(const a of announcements){
   row(list,a.title,a.enabled?"Published":"Hidden",[
    button("Edit",()=>{$("announcement-id").value=a.id;$("announcement-title").value=a.title;$("announcement-body").value=a.body;$("announcement-enabled").value=String(a.enabled);$("announcement-form").scrollIntoView({behavior:"smooth",block:"center"})}),
@@ -155,10 +161,10 @@ async function refreshOnline(){
  if(!token)return;
  try{
   const data=await request("/api/admin/online");
-  $("online-count").textContent=Number(data.active_sessions).toLocaleString();
+  $("online-count").textContent=Number(data.active_sessions).toLocaleString();$("session-total").textContent=$("online-count").textContent;
   $("online-updated").textContent="Updated "+new Date(data.measured_at).toLocaleTimeString()+" · Automatic refresh every 15 seconds";
  }catch(error){
-  $("online-count").textContent="—";
+  $("online-count").textContent="—";$("session-total").textContent="—";
   $("online-updated").textContent="Cannot load online count: "+error.message;
  }
 }
