@@ -1517,27 +1517,26 @@ main>.apps{gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!impor
     }
     // Original login screenshots are rendered over the approved hardware artwork.
     const showroomScenes=[
-      [16,113,436,225,201,143,88,183],
-      [467,113,434,224,553,140,275,143],
-      [917,113,437,224,1009,141,269,142],
-      [1370,113,435,225,1432,147,313,153],
-      [16,468,436,209,103,502,279,130],
+      [16,113,436,225,198,140,92,187],
+      [467,113,434,224,552,139,277,145],
+      [917,113,437,224,1007,139,273,146],
+      [1370,113,435,225,1430,146,317,155],
+      [16,468,436,209,99,500,285,134],
       [467,468,435,209,0,0,0,0],
       [917,468,437,209,0,0,0,0],
-      [1370,468,435,209,1459,493,281,125]
+      [1370,468,435,209,1450,492,293,129]
     ];
     function showroomScreen(index,image,name){
       const [x,y,w,h,sx,sy,sw,sh]=showroomScenes[index]||showroomScenes[0];
       const src=esc(index===0?"assets/po-mobile.png":safeImage(image));
-      const screen=index===5
-        ? '<image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="matrix(264 -12 -29 145 578 508)"/>'
-        : index===6
-        ? '<image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="matrix(262 -2 -16 135 1032 494)"/>'
-        : '<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="#f4f7fb"/><image href="'+src+'" x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="xMidYMid meet"/>';
-      const masks=[[40,338,70,15],[490,338,70,15],[940,338,70,15],[1390,338,70,15],[40,677,70,20],[490,677,70,20],[940,677,70,20],[1390,677,70,20]];
-      const [mx,my,mw,mh]=masks[index];
-      const clipId="scene-"+index;
-      return '<svg class="showroom-original" viewBox="'+[x,y,w,h].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><defs><clipPath id="'+clipId+'"><path d="M'+x+' '+y+'H'+(x+w)+'V'+(y+h)+'H'+(mx+mw)+'V'+Math.min(my,y+h)+'H'+mx+'V'+(y+h)+'H'+x+'Z"/></clipPath></defs><g clip-path="url(#'+clipId+')"><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/>'+screen+'</g></svg>';
+      const screenId="screen-"+index;
+      const polygon=index===5?"577,502 832,490 805,654 543,641":index===6?"1030,490 1288,490 1280,623 1014,623":null;
+      const matrix=index===5?"matrix(255 -12 -34 151 577 502)":"matrix(258 0 -16 133 1030 490)";
+      const shape=polygon?'<polygon points="'+polygon+'"/>':'<rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" rx="'+(index===0?5:0)+'"/>';
+      const screen=polygon
+        ? '<g clip-path="url(#'+screenId+')"><polygon points="'+polygon+'" fill="#101820"/><image href="'+src+'" width="1" height="1" preserveAspectRatio="none" transform="'+matrix+'"/></g>'
+        : '<g clip-path="url(#'+screenId+')"><rect x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" fill="#101820"/><image href="'+src+'" x="'+sx+'" y="'+sy+'" width="'+sw+'" height="'+sh+'" preserveAspectRatio="xMidYMid meet"/></g>';
+      return '<svg class="showroom-original" viewBox="'+[x,y,w,h].join(' ')+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+esc(name)+' original login screenshot"><defs><clipPath id="'+screenId+'">'+shape+'</clipPath></defs><image href="assets/device-showroom.png" width="1820" height="832" preserveAspectRatio="none"/>'+screen+'</svg>';
     }
     function renderApps(records){
       apps=records.map((a,i)=>Array.isArray(a)?a:[a.title,a.description,a.url,a.color||"#1550a3",appIcon(a.image),a.image,a.id]);
