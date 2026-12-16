@@ -83,6 +83,7 @@ async function init(){
  last_seen timestamptz NOT NULL DEFAULT now()
  );
  CREATE INDEX IF NOT EXISTS idx_portal_presence_last_seen ON portal_presence(last_seen);
+ CREATE TABLE IF NOT EXISTS authenticated_app_presence(app_id uuid NOT NULL REFERENCES apps(id) ON DELETE CASCADE, user_key text NOT NULL, last_seen timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(app_id,user_key));
  CREATE TABLE IF NOT EXISTS app_checks(
  app_id uuid PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
  state varchar(16) NOT NULL, status_code integer, checked_at timestamptz NOT NULL DEFAULT now()
@@ -115,6 +116,24 @@ function validateApp(v){
  if(typeof v.enabled!=="boolean")return {error:"Visible must be Yes or No."};
  return {data:{title:v.title.trim(),description:v.description.trim(),url:v.url,color:v.color,image:v.image,sort_order:v.sort_order,enabled:v.enabled}};
 }
+// Server-to-server only; each application must validate its own session before reporting.
+app.post("/api/authenticated-presence",async(req,res,next)=>{try{
+ const {app_id,user_id}=req.body||{};
+ if(typeof app_id!=="string"||!/^[0-9a-f-]{36}$/i.test(app_id)||typeof user_id!=="string"||!user_id||user_id.length>256)return res.status(400).json({error:"Invalid presence"});
+ const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
+ const expected=Object.hasOwn(keys,app_id)?keys[app_id]:null;
+ const supplied=req.headers.authorization||"";
+ if(typeof expected!=="string"||expected.length<32||!timingSafeEqual(createHash("sha256").update(supplied).digest(),createHash("sha256").update("Bearer "+expected).digest()))return res.sendStatus(401);
+ const userKey=createHash("sha256").update(app_id+":"+user_id).digest("hex");
+ await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[app_id,userKey]);
+ res.sendStatus(204);
+}catch(e){next(e)}});
+app.get("/api/authenticated-online",async(req,res,next)=>{try{
+ const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
+ const q=await pool.query("SELECT a.id AS app_id,count(p.user_key)::int AS active_users FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id AND p.last_seen>now()-interval '90 seconds' WHERE a.enabled=true GROUP BY a.id");
+ const apps=q.rows.map(a=>({app_id:a.app_id,active_users:Object.hasOwn(keys,a.app_id)?a.active_users:null}));
+ res.json({apps,complete:apps.every(a=>a.active_users!==null),total_app_users:apps.reduce((n,a)=>n+(a.active_users||0),0),window_seconds:90});
+}catch(e){next(e)}});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true})}catch{res.status(503).json({ok:false})}});
 app.get("/api/public",async(req,res,next)=>{try{
  const [a,n,c]=await Promise.all([
