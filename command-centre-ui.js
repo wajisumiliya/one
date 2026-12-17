@@ -60,8 +60,13 @@ window.createCommandCentre=function(options){
  function renderBranches(data){
   var body=$("cmd-branch-rows");clear(body);
   (data.apps||[]).forEach(function(a){
-   if(a.branch_supported===false){addRow(body,[a.title,"Not branch-scoped","—",pill("Not applicable")]);return}
-   if(!Array.isArray(a.branches)){addRow(body,[a.title,"—","—",pill(a.reported_at?"Waiting for fresh report":"Awaiting first report")]);return}
+   var state=a.branch_status||(a.branch_supported===false?"unavailable":Array.isArray(a.branches)?"fresh":a.reported_at?"stale":"awaiting");
+   if(state!=="fresh"||!Array.isArray(a.branches)){
+    var status={unavailable:"Branch reporting unavailable",not_configured:"Publisher not configured",stale:"Report expired",awaiting:"Awaiting report"}[state]||"Branch reporting unavailable";
+    var reason=a.branch_reason||"—";
+    if(a.reported_at&&state!=="fresh")reason=(reason==="—"?"":reason+" · ")+"Last report "+options.date(a.reported_at)+" MYT";
+    addRow(body,[a.title,reason,"—",pill(status)]);return;
+   }
    if(!a.branches.length){addRow(body,[a.title,"No reporting branch assigned","—",options.date(a.reported_at)+" MYT"]);return}
    a.branches.forEach(function(b){addRow(body,[a.title,b.branch,b.active_accounts===null?"Fewer than 3":b.active_accounts,options.date(a.reported_at)+" MYT"])});
   });

@@ -8,8 +8,34 @@ export const TARGETS = Object.freeze(Object.fromEntries(
   "00000000-0000-4000-8000-"+String(i+1).padStart(12,"0"),"https://www.hasanione.com"+path
  ])
 ));
-// All eight apps can publish source-side branch aggregates.
-export const BRANCH_APP_IDS=new Set(Object.keys(TARGETS));
+// Quotation has one dedicated reader: reporting its branch would expose its activity.
+const APP_IDS=Object.keys(TARGETS);
+export const BRANCH_APP_IDS=new Set(APP_IDS.filter((_,i)=>i!==2));
+// These publishers are called by the current frontend/backend. The others require
+// an independently deployed source-side service that we cannot verify from GitHub.
+const ACTIVE_PUBLISHERS=new Set([APP_IDS[0],APP_IDS[1],APP_IDS[7]]);
+const SOURCE_REASONS=Object.freeze({
+ [APP_IDS[2]]:"Single-reader privacy protection",
+ [APP_IDS[3]]:"Source publisher disabled pending trusted deployment",
+ [APP_IDS[4]]:"Source publisher disabled pending trusted deployment",
+ [APP_IDS[5]]:"Source aggregate deployment and assignments not verified",
+ [APP_IDS[6]]:"Direct presence has no trusted branch publisher"
+});
+export function branchReportState(row,keys={}){
+ const id=row.app_id;
+ const supported=BRANCH_APP_IDS.has(id);
+ const configured=typeof keys?.[id]==="string"&&keys[id].length>=32;
+ const fresh=Array.isArray(row.branches);
+ let status,reason=null;
+ if(!supported){status="unavailable";reason=SOURCE_REASONS[id]||"No trusted branch scope"}
+ else if(configured&&fresh){status="fresh"}
+ else if(configured&&row.reported_at){status="stale";reason=ACTIVE_PUBLISHERS.has(id)?"Last report expired":"Last report expired; source deployment unverified"}
+ else if(!ACTIVE_PUBLISHERS.has(id)){status="unavailable";reason=SOURCE_REASONS[id]||"Source publisher not verified"}
+ else if(!configured){status="not_configured";reason="Publisher key not configured"}
+ else {status="awaiting";reason="No retained aggregate; waiting for source activity"}
+ return {...row,branch_supported:supported,branch_status:status,branch_reason:reason,
+  branches:status==="fresh"?row.branches:null};
+}
 export const HEALTH_INTERVAL_MS=5*60_000;
 const OK = new Set(["reachable","protected"]);
 // Only the two verified public Hasani hosts are permitted across redirects.
@@ -213,10 +239,12 @@ export async function saveBranchSnapshot(db,snapshot){
  SELECT EXISTS(SELECT 1 FROM eligible) AS accepted`,[snapshot.app_id,JSON.stringify(snapshot.branches),snapshot.sampled_at||null]);
  return r.rows[0]?.accepted===true;
 }
-export async function getBranchSnapshots(db){
+function configuredPublisherKeys(){
+ try{return JSON.parse(process.env.APP_PRESENCE_KEYS||"{}")||{}}catch{return {}}
+}
+export async function getBranchSnapshots(db,keys=configuredPublisherKeys()){
  const r=await db.query(`SELECT a.id AS app_id,a.title,s.reported_at,
  CASE WHEN s.reported_at>now()-interval '90 seconds' THEN s.branches ELSE NULL END AS branches
  FROM apps a LEFT JOIN command_branch_snapshots s ON s.app_id=a.id WHERE a.enabled=true ORDER BY a.sort_order,a.title`);
- return {apps:r.rows.map(a=>({...a,branch_supported:BRANCH_APP_IDS.has(a.app_id),
-  branches:BRANCH_APP_IDS.has(a.app_id)?a.branches:null})),window_seconds:90,minimum_group_size:3,observed_at:new Date().toISOString()};
+ return {apps:r.rows.map(a=>branchReportState(a,keys)),window_seconds:90,minimum_group_size:3,observed_at:new Date().toISOString()};
 }

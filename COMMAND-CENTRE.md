@@ -14,7 +14,7 @@ The existing monitor link at /live-users.html now opens the command centre after
 
 ## Branch aggregate publisher contract
 
-Approved scope: aggregate branch labels and counts only, sent to the existing Hasani API. No employee-to-branch links, user IDs, names, raw IPs, or individual events. This release adds source-side aggregate publishers for all eight applications. Quotation, Fleet and Assets require an administrator to configure actual source-side reporting assignments first. Individual presence payloads remain unchanged.
+Approved scope: aggregate branch labels and counts only, sent to the existing Hasani API. No employee-to-branch links, user IDs, names, raw IPs, or individual events. The audited deployment has source publishers for PO, School and Payroll. Order, Uniform, Fleet and Assets require a separately verified source-side publisher. Quotation is a single-reader application, and its branch reports are rejected for privacy. Individual presence payloads remain unchanged.
 
 POST https://hasani-workspace-api.onrender.com/api/command/branch-snapshot
 
@@ -24,6 +24,33 @@ Authenticate server-to-server using that app's existing WORKSPACE_PRESENCE_KEY i
 {"app_id":"00000000-0000-4000-8000-000000000001","sampled_at":"2026-12-17T04:00:00.000Z","branches":[{"branch":"HQ","active_accounts":5},{"branch":"Sungai Petani","active_accounts":0}]}
 ```
 
-A publisher must send a complete snapshot of distinct currently active application accounts by branch, deduplicated and checked against authoritative local account and branch data; the window is 90 seconds. Send at least every 60 seconds, including a zero report when no accounts are active. The API replaces the previous snapshot; small nonzero counts (1–2) are stored and displayed as suppressed, and reports older than 90 seconds are unavailable in the UI. Old snapshots are deleted after 24 hours. No employee identifiers are accepted by the new endpoint. No individual events or branch fields should be sent to the existing named presence endpoint. Use only actual business branch labels.
+A publisher must send a complete snapshot of distinct currently active application accounts by branch, deduplicated and checked against authoritative local account and branch data; the window is 90 seconds. Periodic publishers should report at least every 60 seconds, including a zero only when the source has independently counted zero active accounts. Event-driven sources cannot prove a zero after their last heartbeat. The API replaces the previous snapshot; small nonzero counts (1–2) are stored and displayed as suppressed, and reports older than 90 seconds are unavailable in the UI. Old snapshots are deleted after 24 hours. No employee identifiers are accepted by the new endpoint. No individual events or branch fields should be sent to the existing named presence endpoint. Use only actual business branch labels.
 
-Deploy central API first (accepts source sample timestamps). Apply the new Supabase migrations and deploy workspace-presence for PO and Uniform, hb-order-data for Order. Run the School Purchase D1 migration before redeploying its Pages app. Deploy Payroll backend (it initializes a private branch-activity table at startup). Rebuild/redeploy Order and Uniform frontends. Existing named presence is independent. Event-driven Pages/Edge sources publish at most every 15 seconds while users send heartbeats; if all users leave and no new snapshot is published, mark the source stale after 90 seconds instead of guessing zero. Payroll publishes every 30 seconds while its server runs. The source-side activity cache has no branch assignments or names stored alongside its opaque account references (Payroll uses a local SHA-256 account key, and School reuses existing sessions); stale account references are excluded immediately and cleaned on next source activity or periodic Payroll worker. No identity/branch mapping or session data is transmitted to the central API. For Fleet, use Users → Edit user → Workspace reporting branch (a label, not an access scope). For Assets, use User Management → Workspace reporting branches (select an existing branch). For Quotation, set the Cloudflare production environment variable HBQUO_WORKSPACE_BRANCH to the actual reporting branch of its one dedicated authenticated reader. This is separate from HBQUO_ARMS_BRANCH; no guessed assignment is used. All eight integrations require deployment and, where applicable, migration and source-side assignment before first reports arrive. Do not display synthetic counts or infer branches from account names.
+### Current deployment (no Supabase administrator or schema changes)
+
+Deploy the existing Workspace API and portal static site first, then School Purchase
+Pages and the Payroll backend. Use existing secrets, not new browser credentials.
+Do not apply migrations, run Supabase pushes, or redeploy Supabase functions.
+School uses the already-installed D1 session activity fields; failed aggregate
+relays release only their own publisher claim and retry on a later heartbeat.
+Payroll checks existing private reporting storage without creating or altering it,
+retries initialization if unavailable, and publishes every 30 seconds when running.
+Safe diagnostic messages omit SQL errors, tokens, account labels and branch data.
+PO Tracker's existing Edge publisher is unchanged; authenticated activity is required
+for fresh reports. Asset already attempts an optional branch-only Edge relay, but
+its deployed migration, secrets and branch assignments cannot be verified here.
+Order and Uniform optional branch relay is disabled by default; Fleet direct presence
+does not fetch branch assignments. Do not turn them on without verified source access.
+Quotation branch reporting is deliberately blocked, even with an existing publisher key.
+
+Dashboard states:
+- Fresh: accepted current aggregate from a recognized source with its configured key.
+- Report expired: previous retained snapshot is outside the 90-second window.
+- Awaiting report: no retained snapshot for an expected, configured source.
+- Publisher not configured: expected source lacks a valid application-specific key.
+- Branch reporting unavailable: single-reader privacy restriction or unverified source.
+A fresh independently authenticated aggregate may establish reporting for an otherwise
+unverified source (except Quotation). The absence of a report never means zero.
+After the existing 24-hour retention expires, no report is retained and the dashboard
+does not claim that a source has never reported. The existing display threshold of
+three accounts and access restrictions remain unchanged.
