@@ -18,9 +18,9 @@ window.createCommandCentre=function(options){
  }
  function clearData(){
   clearTimeout(timer);generation++;if(controller)controller.abort();controller=null;
-  ["cmd-health-rows","cmd-alerts","cmd-incidents","cmd-launch-bars","cmd-device-bars","cmd-analytics-rows","cmd-trend-bars","cmd-branch-rows"].forEach(function(id){clear($(id))});
-  ["cmd-ready","cmd-warning","cmd-database","cmd-certificate","cmd-launch-count","cmd-device-count","cmd-sampled-apps","cmd-days-sampled"].forEach(function(id){$(id).textContent="—"});
-  ["cmd-health-status","cmd-analytics-status","cmd-branches-status"].forEach(function(id){$(id).textContent=""});
+  ["cmd-health-rows","cmd-alerts","cmd-incidents","cmd-launch-bars","cmd-device-bars","cmd-analytics-rows","cmd-trend-bars","cmd-branch-rows","cmd-test-rows","cmd-test-api","cmd-test-incidents"].forEach(function(id){clear($(id))});
+  ["cmd-ready","cmd-warning","cmd-database","cmd-certificate","cmd-launch-count","cmd-device-count","cmd-sampled-apps","cmd-days-sampled","cmd-test-pass","cmd-test-fail","cmd-test-warning","cmd-test-skipped"].forEach(function(id){$(id).textContent="—"});
+  ["cmd-health-status","cmd-analytics-status","cmd-branches-status","cmd-tests-status"].forEach(function(id){$(id).textContent=""});
  }
  function renderHealth(data){
   var rows=data.apps||[];var ready=rows.filter(function(r){return ["reachable","protected","slow"].includes(r.health)}).length;
@@ -71,18 +71,36 @@ window.createCommandCentre=function(options){
    a.branches.forEach(function(b){addRow(body,[a.title,b.branch,b.active_accounts===null?"Fewer than 3":b.active_accounts,options.date(a.reported_at)+" MYT"])});
   });
  }
+ function renderTests(data){
+  var names=["PO Tracker","School Purchase","Quotation","Order System","Uniform Tracker","Company Asset System","Fleet Care","Hasani Books Payroll"];
+  var report=data.report, rows=data.status==="fresh"&&report?report.checks:[], byKey=Object.fromEntries(rows.map(function(r){return [r.key,r]}));
+  var words={pass:"Passed",fail:"Failed",warning:"Advisory",skipped:"Not tested"};
+  var reasons={"no-credential":"Credentials not configured",unsupported:"Unsupported", "not-applicable":"Not branch-scoped",stale:"Report expired",awaiting:"Awaiting source activity","not-configured":"Publisher not configured","missing-header":"Header review",redirect:"Unexpected redirect",http:"Unexpected HTTP response","invalid-response":"Unexpected response",timeout:"Timeout",unavailable:"Unavailable"};
+  function badge(r){
+   if(!r)return pill("unknown");
+   var status=words[r.state]||"Not tested",cls={pass:"reachable",fail:"down",warning:"slow",skipped:"unknown"}[r.state];
+   var outer=node("div");outer.append(node("span",status,"command-pill "+cls));if(r.reason!=="ok")outer.append(node("p",reasons[r.reason]||r.reason,"muted small"));return outer;
+  }
+  ["pass","fail","warning","skipped"].forEach(function(k){$("cmd-test-"+k).textContent=rows.length?rows.filter(function(r){return r.state===k}).length:"—"});
+  clear($("cmd-test-rows"));names.forEach(function(name,i){var n=i+1,r=byKey["route-"+n];addRow($("cmd-test-rows"),[name,badge(r),r?r.ms+" ms · "+(r.code||"—"):"—",badge(byKey["security-"+n]),badge(byKey["auth-"+n]),badge(byKey["branch-"+n])])});
+  var history=$("cmd-test-incidents");clear(history);
+  if(!rows.length||!report.incidents?.length)history.append(node("p","No recent external incident transitions available.","command-empty"));
+  if(rows.length)(report.incidents||[]).slice().reverse().forEach(function(e){var match=/^(route|security|auth|branch)-(\d)$/.exec(e.key);var title=match?names[Number(match[2])-1]+" · "+match[1]:e.key;var line=node("div",undefined,"command-alert"),message=node("div");message.append(node("strong",title),node("p",options.date(e.at)+" MYT"));line.append(pill(e.event==="opened"?"down":"reachable"),message);history.append(line)});
+  var api=$("cmd-test-api");clear(api);
+  Object.entries({"api-health":"Render API & database","api-public":"Application catalogue","api-command":"Public health status","api-presence":"Aggregate presence","api-auth-guard":"Admin access protection","api-branch":"Branch metadata API"}).forEach(function(pair){var row=node("div",undefined,"command-alert");row.append(badge(byKey[pair[0]]),node("strong",pair[1]));api.appendChild(row)});
+ }
  async function refresh(){
   if(!options.getToken()||view==="live"||view==="controls")return;
   var requested=view,rev=++generation;clearTimeout(timer);if(controller)controller.abort();controller=typeof AbortController!=="undefined"?new AbortController():null;
   var status=$("cmd-"+requested+"-status");status.textContent="Refreshing…";
-  var path=({health:"command-health",analytics:"command-analytics",branches:"command-branches"})[requested];
+  var path=({health:"command-health",analytics:"command-analytics",branches:"command-branches",tests:"command-tests"})[requested];
   if(requested==="analytics")path+="?days="+encodeURIComponent($("cmd-period").value);
   try{
    var response=await fetch(options.base+"/api/admin/presence/"+path,{headers:{Authorization:"Bearer "+options.getToken()},cache:"no-store",signal:controller?.signal});
    if(rev!==generation)return;if(response.status===401){options.lock("Session expired. Enter your password again.");return}if(!response.ok)throw Error("Unavailable");
    var data=await response.json();if(rev!==generation)return;
-   ({health:renderHealth,analytics:renderAnalytics,branches:renderBranches})[requested](data);
-   status.textContent="Updated "+options.date(data.observed_at)+" MYT";
+   ({health:renderHealth,analytics:renderAnalytics,branches:renderBranches,tests:renderTests})[requested](data);
+   status.textContent=requested==="tests"?(data.status==="fresh"?"Last completed "+options.date(data.report.checked_at)+" MYT":data.status==="stale"?"External report expired; waiting for a new run.":data.configured?"Waiting for first external report.":"Monitoring key not configured."):"Updated "+options.date(data.observed_at)+" MYT";
   }catch(e){if(rev===generation){clearData();rev=generation;status.textContent="Unavailable — retrying automatically."}}
   finally{if(rev===generation&&options.getToken()&&view===requested)timer=setTimeout(refresh,30000)}
  }
@@ -91,3 +109,4 @@ window.createCommandCentre=function(options){
  $("cmd-period").addEventListener("change",refresh);
  return {lock:function(){clearData();updateView("live")},open:function(){updateView("live")}};
 };
+
