@@ -5,14 +5,15 @@ import {performance} from "node:perf_hooks";
 // database URLs, or forward authentication headers to an application.
 export const TARGETS = Object.freeze(Object.fromEntries(
  ["/po","/school/","/quo","/order","/uni","/asset","/fleet/","/payroll"].map((path,i)=>[
-  "00000000-0000-4000-8000-"+String(i+1).padStart(12,"0"),"https://hasanione.com"+path
+  "00000000-0000-4000-8000-"+String(i+1).padStart(12,"0"),"https://www.hasanione.com"+path
  ])
 ));
 // All eight apps can publish source-side branch aggregates.
 export const BRANCH_APP_IDS=new Set(Object.keys(TARGETS));
 export const HEALTH_INTERVAL_MS=5*60_000;
 const OK = new Set(["reachable","protected"]);
-const ORIGIN="https://hasanione.com";
+// Only the two verified public Hasani hosts are permitted across redirects.
+const ORIGINS=new Set(["https://www.hasanione.com","https://hasanione.com"]);
 export function httpState(code){
  if(code>=200&&code<300)return "reachable";
  if(code===401||code===403)return "protected";
@@ -36,14 +37,14 @@ export async function probe(target,request=requestHeaders){
  try{
   let url=new URL(target);
   for(let n=0;n<4;n++){
-   if(url.origin!==ORIGIN||url.username||url.password)throw new Error("invalid target");
+   if(!ORIGINS.has(url.origin)||url.username||url.password)throw new Error("invalid target");
    const left=7000-Math.round(performance.now()-started);
    if(left<=0)throw new Error("timeout");
    const r=await request(url,left);code=r.code;certExpires=r.certExpires||certExpires;
    let state=httpState(code);
    if(state==="redirect"&&r.location&&n<3){
     const next=new URL(r.location,url);
-    if(next.origin===ORIGIN&&!next.username&&!next.password){
+    if(ORIGINS.has(next.origin)&&!next.username&&!next.password){
      // A redirect to the portal itself is not proof the requested application works.
      if(["/","/index.html","/workspace-desktop.html","/tv-premium-live.html"].includes(next.pathname))return {state:"redirect",code,ms:Math.round(performance.now()-started),certExpires};
      url=next;continue;
