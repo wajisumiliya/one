@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import pg from "pg";
 import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
+import { recordPresence, browserDevice, orderAccountLabel, purgePresenceDetails } from "./presence-monitor.js";
 
 const { Pool } = pg;
 const app = express();
@@ -84,6 +85,11 @@ async function init(){
  );
  CREATE INDEX IF NOT EXISTS idx_portal_presence_last_seen ON portal_presence(last_seen);
  CREATE TABLE IF NOT EXISTS authenticated_app_presence(app_id uuid NOT NULL REFERENCES apps(id) ON DELETE CASCADE, user_key text NOT NULL, last_seen timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(app_id,user_key));
+ ALTER TABLE authenticated_app_presence ADD COLUMN IF NOT EXISTS account_label varchar(256);
+ ALTER TABLE authenticated_app_presence ADD COLUMN IF NOT EXISTS display_name varchar(256);
+ ALTER TABLE authenticated_app_presence ADD COLUMN IF NOT EXISTS device_type varchar(40);
+ ALTER TABLE authenticated_app_presence ADD COLUMN IF NOT EXISTS active_since timestamptz;
+ CREATE INDEX IF NOT EXISTS idx_auth_presence_last_seen ON authenticated_app_presence(last_seen);
  CREATE TABLE IF NOT EXISTS app_checks(
  app_id uuid PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
  state varchar(16) NOT NULL, status_code integer, checked_at timestamptz NOT NULL DEFAULT now()
@@ -125,9 +131,9 @@ app.post("/api/authenticated-presence",rateLimit({windowMs:60000,limit:3000,stan
  const supplied=req.headers.authorization||"";
  if(typeof expected!=="string"||expected.length<32||!timingSafeEqual(createHash("sha256").update(supplied).digest(),createHash("sha256").update("Bearer "+expected).digest()))return res.sendStatus(401);
  const userKey=createHash("sha256").update(app_id+":"+user_id).digest("hex");
- await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[app_id,userKey]);
+ await recordPresence(pool,app_id,userKey,{account:req.body?.account_label,name:req.body?.display_name,device:req.body?.device_type});
  res.sendStatus(204);
-}catch(e){next(e)}});
+}catch{return res.sendStatus(503)}});
 // Order System: verify the caller's existing Supabase session and own active profile.
 const ORDER_APP_ID="00000000-0000-4000-8000-000000000004";
 app.post("/api/order-presence",async(req,res,next)=>{try{
@@ -142,12 +148,12 @@ app.post("/api/order-presence",async(req,res,next)=>{try{
  if(!identity.ok)return res.sendStatus(identity.status===401||identity.status===403?401:503);
  const user=await identity.json();
  if(typeof user.id!=="string"||!/^[0-9a-f-]{36}$/i.test(user.id))return res.sendStatus(401);
- const profile=await get("/rest/v1/profiles?select=id,disabled&id=eq."+encodeURIComponent(user.id));
+ const profile=await get("/rest/v1/profiles?select=id,disabled,full_name&id=eq."+encodeURIComponent(user.id));
  if(!profile.ok)return res.sendStatus(profile.status===401||profile.status===403?403:503);
  const rows=await profile.json();
  if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==user.id||rows[0].disabled!==false)return res.sendStatus(403);
  const userKey=createHash("sha256").update(ORDER_APP_ID+":"+user.id).digest("hex");
- await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[ORDER_APP_ID,userKey]);
+ await recordPresence(pool,ORDER_APP_ID,userKey,{account:orderAccountLabel(user.email),name:rows[0].full_name,device:browserDevice(req.headers["user-agent"])});
  return res.sendStatus(204);
 }catch{ return res.sendStatus(503); }});
 // Uniform Tracker: verify the existing user token and app_profile RPC.
@@ -168,7 +174,7 @@ app.post("/api/uniform-presence",async(req,res)=>{try{
  const p=await profile.json();
  if(!p||p.id!==user.id||p.active!==true||!["HQ_ADMIN","BRANCH_STAFF"].includes(p.role))return res.sendStatus(403);
  const userKey=createHash("sha256").update(UNIFORM_APP_ID+":"+user.id).digest("hex");
- await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[UNIFORM_APP_ID,userKey]);
+ await recordPresence(pool,UNIFORM_APP_ID,userKey,{account:p.username||user.email,name:p.name,device:browserDevice(req.headers["user-agent"])});
  return res.sendStatus(204);
 }catch{return res.sendStatus(503)}});
 const ASSET_APP_ID="00000000-0000-4000-8000-000000000006";
@@ -183,12 +189,12 @@ app.post("/api/asset-presence",async(req,res)=>{try{
  if(!identity.ok)return res.status([401,403].includes(identity.status)?401:503).json({error:"identity_rejected",upstream_status:identity.status});
  const user=await identity.json();
  if(typeof user.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id)||user.is_anonymous===true)return res.status(401).json({error:"identity_not_eligible"});
- const profile=await get("/rest/v1/profiles?select=id,is_active&id=eq."+encodeURIComponent(user.id));
+ const profile=await get("/rest/v1/profiles?select=id,is_active,full_name&id=eq."+encodeURIComponent(user.id));
  if(!profile.ok)return res.status([401,403].includes(profile.status)?403:503).json({error:"profile_rejected",upstream_status:profile.status});
  const rows=await profile.json();
  if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==user.id||rows[0].is_active!==true)return res.status(403).json({error:"profile_not_active"});
  const userKey=createHash("sha256").update(ASSET_APP_ID+":"+user.id).digest("hex");
- await pool.query("INSERT INTO authenticated_app_presence(app_id,user_key,last_seen) SELECT id,$2,now() FROM apps WHERE id=$1 AND enabled=true ON CONFLICT(app_id,user_key) DO UPDATE SET last_seen=now()",[ASSET_APP_ID,userKey]);
+ await recordPresence(pool,ASSET_APP_ID,userKey,{account:user.email,name:rows[0].full_name,device:browserDevice(req.headers["user-agent"])});
  return res.sendStatus(204);
 }catch{return res.status(503).json({error:"presence_unavailable"})}});
 app.get("/api/authenticated-online",async(req,res,next)=>{try{
@@ -270,8 +276,8 @@ app.post("/api/admin/presence/login",(req,res)=>{
 });
 app.get("/api/admin/presence/users",presenceAdmin,async(req,res,next)=>{try{
  const result=await pool.query(`SELECT a.id AS app_id,a.title AS application,
- NULL::text AS account_label,NULL::text AS display_name,NULL::text AS device_type,
- NULL::timestamptz AS active_since,p.last_seen,
+ p.account_label,p.display_name,p.device_type,
+ p.active_since,p.last_seen,
  (p.last_seen>now()-interval '90 seconds') AS online,
  left(p.user_key,8) AS account_ref,
  count(*) OVER()::int AS total_rows
@@ -376,6 +382,8 @@ async function monitor(){
 app.post("/api/admin/check-now",admin,async(req,res)=>{try{await monitor();res.json({checked:true})}catch{res.status(500).json({error:"Monitoring failed"})}});
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Server error"})});
 await init();
+await purgePresenceDetails(pool).catch(()=>console.error("Presence detail cleanup failed"));
+setInterval(()=>purgePresenceDetails(pool).catch(()=>console.error("Presence detail cleanup failed")),60_000);
 app.listen(PORT,"0.0.0.0",()=>console.log("Workspace API listening on "+PORT));
 setTimeout(()=>monitor().catch(console.error),3000);
 setInterval(()=>monitor().catch(console.error),5*60*1000);
