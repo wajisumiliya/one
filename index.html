@@ -1550,7 +1550,7 @@ main>header{position:relative!important}
   var old=false;
   try{new Function("return ({x:1})?.x");}catch(e){old=true;}
   var largeLandscape=longSide>=1100&&shortSide>=600&&window.innerWidth>window.innerHeight;
-  var inferredTV=!handheld&&largeLandscape&&(old||(/Android/i.test(ua)&&!(navigator.maxTouchPoints>0)));
+  var inferredTV=largeLandscape&&((!handheld&&old)||(/Android/i.test(ua)&&(!/Mobile/i.test(ua)||shortSide>=720)));
   if(/(?:^|[?&])tv=1(?:&|$)/.test(query)||explicitTV||inferredTV)
     document.documentElement.classList.add("tv-performance");
 })();
@@ -1585,13 +1585,17 @@ html.tv-performance #holo-period{font-size:.38em!important}
 <script>
 document.addEventListener("DOMContentLoaded",function(){
  var books=document.querySelector(".books-fill"),color=books&&books.querySelector(".books-color"),group=document.querySelector(".header-group-center svg"),rect=document.getElementById("hour-logo-fill");
- if(!books||!color||!group||!rect)return;
- var cover=document.createElement("div");
+ var tv=document.documentElement.classList.contains("tv-performance");
+ var cover=null;
+ if(!tv&&books&&color&&group&&rect){
+ cover=document.createElement("div");
  cover.style.cssText="position:absolute;left:0;top:0;height:100%;overflow:hidden;z-index:3;pointer-events:none";
  books.appendChild(cover);cover.appendChild(color);
  color.style.setProperty("clip-path","none","important");
  color.style.setProperty("-webkit-clip-path","none","important");
  color.style.setProperty("clip","auto","important");
+ }
+ if(tv&&rect)rect.setAttribute("width","1535");
  function updateLogos(){
  {
  var now=new Date(Date.now()+28800000),hh=now.getUTCHours(),mm=now.getUTCMinutes(),ss=now.getUTCSeconds(),pad=function(n){return (n<10?"0":"")+n;};
@@ -1599,6 +1603,7 @@ document.addEventListener("DOMContentLoaded",function(){
  for(var id in values){var el=document.getElementById(id);if(el&&el.textContent!==values[id])el.textContent=values[id];}
  }
 
+ if(!cover)return;
  var seconds=new Date().getSeconds(),fraction=seconds/60,w=books.clientWidth,h=books.clientHeight;
  cover.style.width=Math.round(w*fraction)+"px";
  color.style.setProperty("width",w+"px","important");
@@ -1618,7 +1623,7 @@ html.tv-performance .tv-tile img{width:90%;height:72%;object-fit:contain}
 html.tv-performance .tv-tile h2{font-size:20px;margin:4px 0;text-align:center}
 html.tv-performance .tv-status{font-size:12px;text-align:center}
 html.tv-performance .glow-band,html.tv-performance .wave,html.tv-performance .workspace-tools{display:none!important}
-</style><style>html.tv-performance .clock #holo-sec{animation:tv-clock-pulse 1s linear infinite!important}@keyframes tv-clock-pulse{0%{opacity:.65}25%,100%{opacity:1}}html.tv-performance .books-fill>div{transition:width .25s linear!important}html.tv-performance .header-group-center svg #hour-logo-fill{transition:width .25s linear!important}</style><style id="tv-premium-border">
+</style><style>html.tv-performance .clock #holo-sec{animation:none!important;opacity:1!important}</style><style id="tv-premium-border">
 html.tv-performance .tv-tile{border:2px solid rgba(163,199,244,.8)!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important;width:calc(25% - 8px)!important;height:calc(50% - 8px)!important;margin:4px!important}
 html.tv-performance .apps>.card{border:2px solid rgba(163,199,244,.8)!important;border-radius:12px!important}
 </style><style id="tv-readable-header">
@@ -1639,7 +1644,8 @@ html.tv-performance .tv-tile img{width:100%!important;height:65%!important;min-h
 html.tv-performance .tv-tile h2{font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(14px,1.45vw,34px)!important;font-weight:700!important;line-height:1.15!important;letter-spacing:.02em!important;color:#fff!important;margin:4px 0!important;text-align:center!important}
 html.tv-performance .tv-status{font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(10px,.85vw,21px)!important;line-height:1.4!important;color:#e4efff!important;background:#071a32!important;border:1px solid #365779!important;border-radius:6px!important;padding:4px 6px!important;width:100%!important;box-sizing:border-box!important;text-align:center!important;white-space:normal!important}
 html.tv-performance .header-right .clock{border:2px solid #273990!important;border-bottom:4px solid #ee1b24!important;border-radius:10px!important}
-</style></head>
+</style><style id="tv-static-stability">html.tv-performance *,html.tv-performance *::before,html.tv-performance *::after{animation:none!important;transition:none!important;will-change:auto!important;backdrop-filter:none!important;filter:none!important}html.tv-performance body::after,html.tv-performance .glow-band,html.tv-performance .wave,html.tv-performance .celebration-layer,html.tv-performance #center-focus{display:none!important}html.tv-performance .books-fill img.books-color{clip-path:none!important;-webkit-clip-path:none!important;opacity:1!important}html.tv-performance .tv-tile{transform:none!important}html.tv-performance .holo-progress{display:none!important}</style>
+</head>
 <body>
   <div class="glow-band"></div>
   <main>
