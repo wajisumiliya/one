@@ -8,6 +8,8 @@ export const TARGETS = Object.freeze(Object.fromEntries(
   "00000000-0000-4000-8000-"+String(i+1).padStart(12,"0"),"https://hasanione.com"+path
  ])
 ));
+// All eight apps can publish source-side branch aggregates.
+export const BRANCH_APP_IDS=new Set(Object.keys(TARGETS));
 export const HEALTH_INTERVAL_MS=5*60_000;
 const OK = new Set(["reachable","protected"]);
 const ORIGIN="https://hasanione.com";
@@ -83,7 +85,11 @@ export async function initCommandCentre(pool){
  CREATE INDEX IF NOT EXISTS command_usage_age ON command_usage_daily(day);
  CREATE TABLE IF NOT EXISTS command_branch_snapshots(
  app_id uuid PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
- branches jsonb NOT NULL,reported_at timestamptz NOT NULL DEFAULT now());`);
+ branches jsonb NOT NULL,reported_at timestamptz NOT NULL DEFAULT now());
+ CREATE TABLE IF NOT EXISTS command_incidents(
+ id bigserial PRIMARY KEY, app_id uuid NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+ started_at timestamptz NOT NULL, detected_at timestamptz NOT NULL, recovered_at timestamptz);
+ CREATE UNIQUE INDEX IF NOT EXISTS command_incident_open ON command_incidents(app_id) WHERE recovered_at IS NULL;`);
 }
 // Retain only per-application daily aggregate peaks, never individual activity histories.
 export async function sampleUsage(db){
@@ -103,19 +109,36 @@ export async function runCommandChecks(pool){
   const apps=(await client.query("SELECT id FROM apps WHERE enabled=true")).rows.filter(a=>Object.hasOwn(TARGETS,a.id));
   const results=await Promise.all(apps.map(async a=>[a.id,await probe(TARGETS[a.id])]));
   const checkedAt=new Date();
-  for(const [id,r] of results)await client.query(
+  for(const [id,r] of results){
+   await client.query(
    "INSERT INTO command_health_samples(app_id,checked_at,state,status_code,response_ms,cert_expires_at) VALUES($1,$2,$3,$4,$5,$6)",
    [id,checkedAt,r.state,r.code,r.ms,r.certExpires]);
+   await recordIncidentTransition(client,id,checkedAt,r.state);
+  }
   await sampleUsage(client);
   await client.query("DELETE FROM command_health_samples WHERE checked_at<now()-interval '30 days'");
   await client.query("DELETE FROM command_usage_daily WHERE day<(now() AT TIME ZONE 'Asia/Kuala_Lumpur')::date-29");
   await client.query("DELETE FROM command_branch_snapshots WHERE reported_at<now()-interval '1 day'");
+  await client.query("DELETE FROM command_incidents WHERE recovered_at<now()-interval '30 days'");
   return true;
  }finally{
   try{if(locked)await client.query("SELECT pg_advisory_unlock(823423)")}finally{client.release()}
  }
 }
-export async function commandHealth(db){
+// Incident history is dashboard-only. A single failure does not open an
+// incident; only a subsequent successful/protected response records recovery.
+export async function recordIncidentTransition(db,id,checkedAt,state){
+ if(state==="unavailable"){
+  await db.query(`INSERT INTO command_incidents(app_id,started_at,detected_at)
+   SELECT $1,min(checked_at),$2 FROM
+   (SELECT state,checked_at FROM command_health_samples WHERE app_id=$1 ORDER BY checked_at DESC LIMIT 2) recent
+   HAVING count(*)=2 AND bool_and(state='unavailable')
+   ON CONFLICT(app_id) WHERE recovered_at IS NULL DO NOTHING`,[id,checkedAt]);
+ }else if(OK.has(state)){
+  await db.query("UPDATE command_incidents SET recovered_at=$2 WHERE app_id=$1 AND recovered_at IS NULL",[id,checkedAt]);
+ }
+}
+export async function commandHealth(db,{includeIncidents=false}={}){
  const q=await db.query(`SELECT a.id AS app_id,a.title,
  latest.state,latest.status_code,latest.response_ms,latest.checked_at,latest.cert_expires_at,
  COALESCE(recent.failed,0)::int AS consecutive_failed,
@@ -128,7 +151,13 @@ export async function commandHealth(db){
  FROM command_health_samples WHERE app_id=a.id AND checked_at>now()-interval '24 hours') history ON true
  WHERE a.enabled=true ORDER BY a.sort_order,a.title`);
  const rows=q.rows.map(r=>({...r,configured:Object.hasOwn(TARGETS,r.app_id),health:healthStatus(r)}));
- return {apps:rows,alerts:makeAlerts(rows.filter(r=>r.configured)),observed_at:new Date().toISOString(),interval_seconds:300};
+ const result={apps:rows,alerts:makeAlerts(rows.filter(r=>r.configured)),observed_at:new Date().toISOString(),interval_seconds:300};
+ if(includeIncidents){
+  result.incidents=(await db.query(`SELECT i.app_id,a.title,i.started_at,i.detected_at,i.recovered_at
+   FROM command_incidents i JOIN apps a ON a.id=i.app_id WHERE a.enabled=true
+   ORDER BY (i.recovered_at IS NULL) DESC,i.detected_at DESC LIMIT 100`)).rows;
+ }
+ return result;
 }
 export async function commandAnalytics(db,days){
  days=[7,14,30].includes(days)?days:7;
@@ -149,9 +178,16 @@ export async function commandAnalytics(db,days){
 
 // Separate opt-in, server-to-server snapshot format. No user IDs, account labels,
 // employee names, or individual events may be supplied. Small groups are suppressed.
-export function validateBranchSnapshot(body){
- if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["app_id","branches"].includes(k))
- ||typeof body.app_id!=="string"||!Object.hasOwn(TARGETS,body.app_id)||!Array.isArray(body.branches)||body.branches.length>100)return null;
+export function validateBranchSnapshot(body,now=Date.now()){
+ if(!body||typeof body!=="object"||Object.keys(body).some(k=>!["app_id","branches","sampled_at"].includes(k))
+ ||typeof body.app_id!=="string"||!BRANCH_APP_IDS.has(body.app_id)||!Array.isArray(body.branches)||body.branches.length>100)return null;
+ let sampledAt;
+ if(body.sampled_at!==undefined){
+  if(typeof body.sampled_at!=="string")return null;
+  const sample=Date.parse(body.sampled_at);
+  if(!Number.isFinite(sample)||sample>now+10000||sample<=now-90000)return null;
+  sampledAt=new Date(Math.min(sample,now)).toISOString();
+ }
  const names=new Set(),branches=[];
  for(const b of body.branches){
   if(!b||typeof b!=="object"||Object.keys(b).length!==2||typeof b.branch!=="string"
@@ -161,17 +197,25 @@ export function validateBranchSnapshot(body){
   if(names.has(key))return null;names.add(key);
   branches.push({branch,active_accounts:b.active_accounts>0&&b.active_accounts<3?null:b.active_accounts});
  }
- return {app_id:body.app_id,branches};
+ return {app_id:body.app_id,branches,...(sampledAt?{sampled_at:sampledAt}:{})};
 }
 export async function saveBranchSnapshot(db,snapshot){
- const r=await db.query(`INSERT INTO command_branch_snapshots(app_id,branches,reported_at)
- SELECT id,$2::jsonb,now() FROM apps WHERE id=$1 AND enabled=true
- ON CONFLICT(app_id) DO UPDATE SET branches=EXCLUDED.branches,reported_at=now()`,[snapshot.app_id,JSON.stringify(snapshot.branches)]);
- return r.rowCount>0;
+ // Use the source sample time so a delayed request can never overwrite a
+ // newer snapshot, extend a stale report's lifetime, or reverse the UI.
+ const r=await db.query(`WITH eligible AS (SELECT id FROM apps WHERE id=$1 AND enabled=true),
+ saved AS (
+  INSERT INTO command_branch_snapshots(app_id,branches,reported_at)
+  SELECT id,$2::jsonb,COALESCE($3::timestamptz,now()) FROM eligible
+  ON CONFLICT(app_id) DO UPDATE SET branches=EXCLUDED.branches,reported_at=EXCLUDED.reported_at
+  WHERE command_branch_snapshots.reported_at<EXCLUDED.reported_at RETURNING app_id
+ )
+ SELECT EXISTS(SELECT 1 FROM eligible) AS accepted`,[snapshot.app_id,JSON.stringify(snapshot.branches),snapshot.sampled_at||null]);
+ return r.rows[0]?.accepted===true;
 }
 export async function getBranchSnapshots(db){
  const r=await db.query(`SELECT a.id AS app_id,a.title,s.reported_at,
  CASE WHEN s.reported_at>now()-interval '90 seconds' THEN s.branches ELSE NULL END AS branches
  FROM apps a LEFT JOIN command_branch_snapshots s ON s.app_id=a.id WHERE a.enabled=true ORDER BY a.sort_order,a.title`);
- return {apps:r.rows,window_seconds:90,minimum_group_size:3,observed_at:new Date().toISOString()};
+ return {apps:r.rows.map(a=>({...a,branch_supported:BRANCH_APP_IDS.has(a.app_id),
+  branches:BRANCH_APP_IDS.has(a.app_id)?a.branches:null})),window_seconds:90,minimum_group_size:3,observed_at:new Date().toISOString()};
 }

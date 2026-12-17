@@ -18,7 +18,7 @@ window.createCommandCentre=function(options){
  }
  function clearData(){
   clearTimeout(timer);generation++;if(controller)controller.abort();controller=null;
-  ["cmd-health-rows","cmd-alerts","cmd-launch-bars","cmd-device-bars","cmd-analytics-rows","cmd-trend-bars","cmd-branch-rows"].forEach(function(id){clear($(id))});
+  ["cmd-health-rows","cmd-alerts","cmd-incidents","cmd-launch-bars","cmd-device-bars","cmd-analytics-rows","cmd-trend-bars","cmd-branch-rows"].forEach(function(id){clear($(id))});
   ["cmd-ready","cmd-warning","cmd-database","cmd-certificate","cmd-launch-count","cmd-device-count","cmd-sampled-apps","cmd-days-sampled"].forEach(function(id){$(id).textContent="—"});
   ["cmd-health-status","cmd-analytics-status","cmd-branches-status"].forEach(function(id){$(id).textContent=""});
  }
@@ -37,6 +37,13 @@ window.createCommandCentre=function(options){
   var alerts=$("cmd-alerts");clear(alerts);
   if(!data.alerts?.length)alerts.appendChild(node("p","No current service alerts.","command-empty"));
   (data.alerts||[]).forEach(function(a){var row=node("div",undefined,"command-alert"),message=node("div");message.append(node("strong",a.title),node("p",a.type==="certificate"?"Certificate expiry in "+a.days+" days.":({down:"Two consecutive checks failed.",checking:"One check failed; next check will confirm.",slow:"Response exceeded 1.5 seconds.",redirect:"Unexpected application redirect.",unknown:"No fresh check available."}[a.type]||a.type)));row.append(node("span",a.level==="critical"?"CRITICAL":"NOTICE","command-pill "+(a.level==="critical"?"down":"slow")),message);alerts.appendChild(row)});
+  var incidents=$("cmd-incidents");clear(incidents);
+  if(!data.incidents?.length)incidents.appendChild(node("p","No confirmed outages recorded since incident monitoring was enabled.","command-empty"));
+  (data.incidents||[]).forEach(function(i){
+   var row=node("div",undefined,"command-alert"),message=node("div");
+   message.append(node("strong",i.title),node("p","Detected "+options.date(i.detected_at)+" MYT · "+(i.recovered_at?"Recovered "+options.date(i.recovered_at)+" MYT":"Awaiting successful check")));
+   row.append(node("span",i.recovered_at?"RECOVERED":"OPEN","command-pill "+(i.recovered_at?"reachable":"down")),message);incidents.appendChild(row);
+  });
  }
  function renderAnalytics(data){
   var peaks=data.daily_peaks||[],launches=data.launches||[],devices=data.devices||[],apps=data.apps||[];
@@ -53,8 +60,9 @@ window.createCommandCentre=function(options){
  function renderBranches(data){
   var body=$("cmd-branch-rows");clear(body);
   (data.apps||[]).forEach(function(a){
-   if(!Array.isArray(a.branches)){addRow(body,[a.title,"—","—",pill(a.reported_at?"unknown":"Awaiting integration")]);return}
-   if(!a.branches.length){addRow(body,[a.title,"No branches reported","—",options.date(a.reported_at)+" MYT"]);return}
+   if(a.branch_supported===false){addRow(body,[a.title,"Not branch-scoped","—",pill("Not applicable")]);return}
+   if(!Array.isArray(a.branches)){addRow(body,[a.title,"—","—",pill(a.reported_at?"Waiting for fresh report":"Awaiting first report")]);return}
+   if(!a.branches.length){addRow(body,[a.title,"No reporting branch assigned","—",options.date(a.reported_at)+" MYT"]);return}
    a.branches.forEach(function(b){addRow(body,[a.title,b.branch,b.active_accounts===null?"Fewer than 3":b.active_accounts,options.date(a.reported_at)+" MYT"])});
   });
  }

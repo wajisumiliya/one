@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {TARGETS,probe,healthStatus,makeAlerts,validateBranchSnapshot,sampleUsage,commandAnalytics,saveBranchSnapshot,getBranchSnapshots} from "./command-centre.js";
+import {TARGETS,probe,healthStatus,makeAlerts,validateBranchSnapshot,sampleUsage,commandAnalytics,saveBranchSnapshot,getBranchSnapshots,recordIncidentTransition,BRANCH_APP_IDS} from "./command-centre.js";
 const id=Object.keys(TARGETS)[0],target=TARGETS[id];
 test("successful or protected routes are reachable, and redirects stay on same host",async()=>{
  let n=0;
@@ -30,11 +30,29 @@ test("branch snapshots must be aggregates and suppress small nonzero counts",()=
  ])assert.equal(validateBranchSnapshot(body),null);
 });
 test("analytics selects only aggregate counts and bounded periods",async()=>{
- const queries=[];const db={query:async(sql,args)=>{queries.push({sql,args});return {rows:[],rowCount:1}}};
+ const queries=[];const db={query:async(sql,args)=>{queries.push({sql,args});return {rows:[{accepted:true}],rowCount:1}}};
  await sampleUsage(db);const a=await commandAnalytics(db,999);
  assert.equal(a.days,7);assert.equal(queries.length,5);
  assert.ok(!queries.some(q=>/account_label|display_name|session_id/.test(q.sql)));
  await saveBranchSnapshot(db,validateBranchSnapshot({app_id:id,branches:[{branch:"HQ",active_accounts:1}]}));
  assert.equal(JSON.parse(queries.at(-1).args[1])[0].active_accounts,null);
  await getBranchSnapshots(db);assert.match(queries.at(-1).sql,/90 seconds/);
+});
+
+test("branch support is based on verified account models; stale and future reports are rejected",()=>{
+ const now=Date.now();
+ assert.equal(BRANCH_APP_IDS.size,8);
+ assert.ok(validateBranchSnapshot({app_id:Object.keys(TARGETS)[2],branches:[]}));
+ assert.equal(validateBranchSnapshot({app_id:id,sampled_at:new Date(now-91000).toISOString(),branches:[]},now),null);
+ assert.equal(validateBranchSnapshot({app_id:id,sampled_at:new Date(now+11000).toISOString(),branches:[]},now),null);
+ assert.equal(validateBranchSnapshot({app_id:id,sampled_at:new Date(now-1000).toISOString(),branches:[]},now).sampled_at,new Date(now-1000).toISOString());
+});
+test("outage and recovery operations are bounded to confirmed failures and successful probes",async()=>{
+ const calls=[],db={query:async(sql,args)=>{calls.push({sql,args});return {rows:[]}}};
+ await recordIncidentTransition(db,id,new Date(),"unavailable");
+ assert.match(calls[0].sql,/count\(\*\)=2 AND bool_and/);
+ await recordIncidentTransition(db,id,new Date(),"redirect");
+ assert.equal(calls.length,1);
+ await recordIncidentTransition(db,id,new Date(),"reachable");
+ assert.match(calls[1].sql,/UPDATE command_incidents SET recovered_at/);
 });

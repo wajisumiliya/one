@@ -293,7 +293,7 @@ app.get("/api/admin/presence/users",presenceAdmin,async(req,res,next)=>{try{
 // The command centre uses the same short-lived, read-only monitor authorization.
 app.get("/api/admin/presence/command-health",presenceAdmin,async(req,res,next)=>{try{
  const start=performance.now();await pool.query("SELECT 1");const database_ms=Math.round(performance.now()-start);
- res.json({...await commandHealth(pool),database_ms});
+ res.json({...await commandHealth(pool,{includeIncidents:true}),database_ms});
 }catch(e){next(e)}});
 app.get("/api/admin/presence/command-analytics",presenceAdmin,async(req,res,next)=>{try{
  res.json(await commandAnalytics(pool,Number(req.query.days)));
