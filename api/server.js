@@ -5,7 +5,9 @@ import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import pg from "pg";
 import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
-import { recordPresence, browserDevice, orderAccountLabel, purgePresenceDetails } from "./presence-monitor.js";
+import { recordPresence, browserDevice, purgePresenceDetails } from "./presence-monitor.js";
+
+import { createOrderPresenceHandler, onlinePresenceSummary } from "./order-presence.js";
 
 import { initCommandCentre, runCommandChecks, commandHealth, commandAnalytics, HEALTH_INTERVAL_MS, validateBranchSnapshot, saveBranchSnapshot, getBranchSnapshots } from "./command-centre.js";
 
@@ -136,28 +138,8 @@ app.post("/api/authenticated-presence",rateLimit({windowMs:60000,limit:3000,stan
  await recordPresence(pool,app_id,userKey,{account:req.body?.account_label,name:req.body?.display_name,device:req.body?.device_type});
  res.sendStatus(204);
 }catch{return res.sendStatus(503)}});
-// Order System: verify the caller's existing Supabase session and own active profile.
-const ORDER_APP_ID="00000000-0000-4000-8000-000000000004";
-app.post("/api/order-presence",async(req,res,next)=>{try{
- const origin=req.headers.origin;
- if(!["https://hasanione.com","https://www.hasanione.com"].includes(origin))return res.sendStatus(403);
- const auth=req.headers.authorization||"";
- if(!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(auth))return res.sendStatus(401);
- const base="https://iqyjgshynxdjujcnqvxp.supabase.co";
- const headers={Authorization:auth,apikey:"sb_publishable_Z3cnf3_ZsNW6y6bHlfJIsg_XqpP4nwQ"};
- const get=path=>fetch(base+path,{headers,redirect:"error",signal:AbortSignal.timeout(7000)});
- const identity=await get("/auth/v1/user");
- if(!identity.ok)return res.sendStatus(identity.status===401||identity.status===403?401:503);
- const user=await identity.json();
- if(typeof user.id!=="string"||!/^[0-9a-f-]{36}$/i.test(user.id))return res.sendStatus(401);
- const profile=await get("/rest/v1/profiles?select=id,disabled,full_name&id=eq."+encodeURIComponent(user.id));
- if(!profile.ok)return res.sendStatus(profile.status===401||profile.status===403?403:503);
- const rows=await profile.json();
- if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==user.id||rows[0].disabled!==false)return res.sendStatus(403);
- const userKey=createHash("sha256").update(ORDER_APP_ID+":"+user.id).digest("hex");
- await recordPresence(pool,ORDER_APP_ID,userKey,{account:orderAccountLabel(user.email),name:rows[0].full_name,device:browserDevice(req.headers["user-agent"])});
- return res.sendStatus(204);
-}catch{ return res.sendStatus(503); }});
+// Order System uses its existing user-scoped Supabase API (no service-role secret).
+app.post("/api/order-presence",createOrderPresenceHandler({pool}));
 // Uniform Tracker: verify the existing user token and app_profile RPC.
 const UNIFORM_APP_ID="00000000-0000-4000-8000-000000000005";
 app.post("/api/uniform-presence",async(req,res)=>{try{
@@ -202,7 +184,7 @@ app.post("/api/asset-presence",async(req,res)=>{try{
 app.get("/api/authenticated-online",async(req,res,next)=>{try{
  const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
  const q=await pool.query("SELECT a.id AS app_id,count(p.user_key) FILTER (WHERE p.last_seen>now()-interval '90 seconds')::int AS active_users,max(p.last_seen) AS last_active_at FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id WHERE a.enabled=true GROUP BY a.id");
- const apps=q.rows.map(a=>({app_id:a.app_id,active_users:typeof keys[a.app_id]==="string"&&keys[a.app_id].length>=32&&a.last_active_at?a.active_users:null,last_active_at:a.last_active_at}));
+ const apps=q.rows.map(a=>onlinePresenceSummary(a,keys));
  res.json({apps,complete:apps.every(a=>a.active_users!==null),total_app_users:apps.reduce((n,a)=>n+(a.active_users||0),0),window_seconds:90});
 }catch(e){next(e)}});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true})}catch{res.status(503).json({ok:false})}});
