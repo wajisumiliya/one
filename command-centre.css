@@ -1,0 +1,30 @@
+/* Command Centre: compact, readable corporate interface across desktop/mobile. */
+.command-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;margin-bottom:14px;background:#101f33;border:1px solid #29425e;border-radius:9px}
+.command-tabs button,.command-tabs a{font:inherit;font-weight:600;white-space:nowrap;padding:8px 12px;border:1px solid transparent;border-radius:6px;color:#b6c8df;background:transparent;text-decoration:none}
+.command-tabs button:hover,.command-tabs a:hover{background:#203953;color:#fff}
+.command-tabs button[aria-selected="true"]{color:#fff;background:#24558c;border-color:#4b8ed0}
+.command-tabs .tv-link{margin-left:auto;color:#9bc7ff}
+.command-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.command-head h2{margin:0;font-size:20px}
+.command-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.command-kpi,.command-card{background:#14283f;border:1px solid #29425e;border-radius:9px;padding:14px;min-width:0}
+.command-kpi strong{display:block;font-size:26px;color:#e4f0ff;font-variant-numeric:tabular-nums}
+.command-kpi small{color:#b6c8df}
+.command-cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.command-card h3{font-size:15px;margin:0 0 12px;color:#e5f1ff}
+.command-card p{margin:8px 0;color:#b6c8df}
+.command-alert{display:flex;gap:10px;align-items:start;border-bottom:1px solid #29425e;padding:10px 0}
+.command-alert:last-child{border:0}
+.command-pill{display:inline-block;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700;white-space:nowrap;color:#d6e4f5;background:#27394c}
+.command-pill.reachable,.command-pill.protected{background:#0b4838;color:#81efbd}
+.command-pill.slow,.command-pill.checking,.command-pill.redirect{background:#4b391d;color:#ffdb95}
+.command-pill.down{background:#542638;color:#ffb5c0}
+.command-bar-row{display:grid;grid-template-columns:minmax(100px,1.2fr) minmax(60px,2fr) 50px;align-items:center;gap:9px;margin:8px 0;font-size:13px}
+.command-bar{height:11px;background:#223a55;border-radius:3px;overflow:hidden}.command-bar span{height:100%;display:block;background:#60a5fa;border-radius:3px}
+.command-bar-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.command-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.command-action{display:block;background:#14283f;border:1px solid #29425e;padding:16px;border-radius:9px}.command-action strong{display:block;color:#9bc7ff;font-size:16px;margin-bottom:6px}.command-action span{color:#b6c8df;font-size:13px}
+.command-empty{color:#b6c8df;padding:10px 0}
+.command-note{color:#b6c8df;font-size:12px;margin:12px 0 0;line-height:1.5}
+.command-filter{display:flex;align-items:center;gap:8px}.command-filter label{margin:0}
+.command-table{min-width:620px}.command-table td,.command-table th{padding:10px}
+@media(max-width:800px){.command-tabs .tv-link{margin-left:0}.command-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.command-cols,.command-actions{grid-template-columns:1fr}.command-kpi strong{font-size:22px}}

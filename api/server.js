@@ -7,6 +7,8 @@ import pg from "pg";
 import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
 import { recordPresence, browserDevice, orderAccountLabel, purgePresenceDetails } from "./presence-monitor.js";
 
+import { initCommandCentre, runCommandChecks, commandHealth, commandAnalytics, HEALTH_INTERVAL_MS, validateBranchSnapshot, saveBranchSnapshot, getBranchSnapshots } from "./command-centre.js";
+
 const { Pool } = pg;
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -288,6 +290,32 @@ app.get("/api/admin/presence/users",presenceAdmin,async(req,res,next)=>{try{
  const total=result.rows[0]?.total_rows||0;
  res.json({users:result.rows.map(({total_rows,...row})=>row),apps:apps.rows,window_seconds:90,retention_hours:24,truncated:total>2000,observed_at:new Date().toISOString()});
 }catch(e){next(e)}});
+// The command centre uses the same short-lived, read-only monitor authorization.
+app.get("/api/admin/presence/command-health",presenceAdmin,async(req,res,next)=>{try{
+ const start=performance.now();await pool.query("SELECT 1");const database_ms=Math.round(performance.now()-start);
+ res.json({...await commandHealth(pool),database_ms});
+}catch(e){next(e)}});
+app.get("/api/admin/presence/command-analytics",presenceAdmin,async(req,res,next)=>{try{
+ res.json(await commandAnalytics(pool,Number(req.query.days)));
+}catch(e){next(e)}});
+// Branch publishers must aggregate locally. This endpoint rejects individual records.
+app.post("/api/command/branch-snapshot",async(req,res)=>{try{
+ const snapshot=validateBranchSnapshot(req.body);
+ if(!snapshot)return res.status(400).json({error:"Invalid aggregate snapshot"});
+ const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
+ const expected=Object.hasOwn(keys,snapshot.app_id)?keys[snapshot.app_id]:null;
+ if(typeof expected!=="string"||expected.length<32||!timingSafeEqual(createHash("sha256").update(req.headers.authorization||"").digest(),createHash("sha256").update("Bearer "+expected).digest()))return res.sendStatus(401);
+ return res.sendStatus(await saveBranchSnapshot(pool,snapshot)?204:404);
+}catch{return res.sendStatus(503)}});
+app.get("/api/admin/presence/command-branches",presenceAdmin,async(req,res,next)=>{try{
+ res.json(await getBranchSnapshots(pool));
+}catch(e){next(e)}});
+// Public TV status exposes only service reachability and matches the existing public
+// aggregate count policy; it never returns identities, device information or history.
+app.get("/api/command-status",async(req,res,next)=>{try{
+ const health=await commandHealth(pool);
+ res.json({apps:health.apps.map(({app_id,title,health,checked_at})=>({app_id,title,health,checked_at})),observed_at:health.observed_at});
+}catch(e){next(e)}});
 app.post("/api/admin/login",(req,res)=>{
  if(!equalPassword(req.body?.password))return res.status(401).json({error:"Incorrect password"});
  const token=jwt.sign({role:"admin"},SECRET,{algorithm:"HS256",expiresIn:"4h",issuer:"hasani-workspace"});
@@ -379,12 +407,15 @@ async function monitor(){
   client.release();
  }
 }
-app.post("/api/admin/check-now",admin,async(req,res)=>{try{await monitor();res.json({checked:true})}catch{res.status(500).json({error:"Monitoring failed"})}});
+app.post("/api/admin/check-now",admin,async(req,res)=>{try{await monitor();const commandChecked=await runCommandChecks(pool);res.json({checked:true,command_checked:commandChecked})}catch{res.status(500).json({error:"Monitoring failed"})}});
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Server error"})});
 await init();
+await initCommandCentre(pool);
 await purgePresenceDetails(pool).catch(()=>console.error("Presence detail cleanup failed"));
 setInterval(()=>purgePresenceDetails(pool).catch(()=>console.error("Presence detail cleanup failed")),60_000);
 app.listen(PORT,"0.0.0.0",()=>console.log("Workspace API listening on "+PORT));
 setTimeout(()=>monitor().catch(console.error),3000);
+setTimeout(()=>runCommandChecks(pool).catch(()=>console.error("Command centre check failed")),5000);
+setInterval(()=>runCommandChecks(pool).catch(()=>console.error("Command centre check failed")),HEALTH_INTERVAL_MS);
 setInterval(()=>monitor().catch(console.error),5*60*1000);
 setInterval(()=>pool.query("DELETE FROM portal_presence WHERE last_seen < now() - interval '1 day'").catch(console.error),60*60*1000);
