@@ -1536,8 +1536,34 @@ main>header{position:relative!important}
 .header-right .clock #online-number{color:#ee1b24!important}.header-right .clock .online-dot{background:#273990!important;box-shadow:none!important}
 @media(max-width:899px){.header-right .clock{width:clamp(82px,24vw,140px)!important;padding:2px 3px!important;gap:1px!important}.header-right .clock #time{font-size:clamp(11px,2.7vw,19px)!important}.header-right .clock #date,.header-right .clock .online-counter{font-size:clamp(6px,1.4vw,9px)!important}}
 </style><style id="mobile-header-final">@media(max-width:899px){main{grid-template-rows:78px minmax(0,1fr)!important}main>header{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr)!important;grid-template-rows:29px 43px!important;gap:3px!important;height:78px!important;max-height:none!important;align-items:center!important}.header-left,.header-right{display:contents!important}.header-left .brand,.header-group-center,.header-right .one-brand{position:static!important;transform:none!important;width:100%!important;height:27px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:2px 4px!important;justify-self:stretch!important}.header-left .brand{grid-area:1/1}.header-group-center{grid-area:1/2}.header-right .one-brand{grid-area:1/3}.header-left .workspace-tools{grid-area:2/1;align-self:center}.header-right .clock{grid-area:2/2/3/4;justify-self:end!important;width:100%!important;max-width:180px!important;height:43px!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:1fr;grid-template-rows:10px 17px 10px;gap:1px!important;align-content:center!important;padding:1px 4px!important;overflow:hidden!important}.header-right .clock #date{font-size:8px!important;padding:0!important;line-height:10px!important}.header-right .clock #time{font-size:17px!important;line-height:17px!important}.header-right .clock .online-counter{display:flex!important;flex-wrap:nowrap!important;white-space:nowrap!important;font-size:8px!important;line-height:10px!important;padding:0!important;margin:0!important}.header-right .clock #online-number{font-size:9px!important}.header-right .clock .holo-progress{display:none!important}}</style><style id="remove-one-header-logo">@media(max-width:899px){main>header{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.header-group-center{grid-area:1/2!important}.header-right .clock{grid-area:2/2!important}.header-left .brand{grid-area:1/1!important}}</style><script>
-(function(){var ua=navigator.userAgent||"",large=Math.max(screen.width,screen.height,window.innerWidth,window.innerHeight)*Math.max(1,window.devicePixelRatio||1)>=1000,old=false;try{new Function("return ({x:1})?.x");}catch(e){old=true;}var tv=/Hikvision|SmartTV|Smart-TV|Tizen|Web0S|webOS|HbbTV|NetCast|Viera|BRAVIA|GoogleTV|Android TV|AFT[A-Z]|TV Safari/i.test(ua);if(tv||(large&&(old||/Android/i.test(ua)||navigator.maxTouchPoints>1&&(/Linux/i.test(ua)||Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>=3000)|| (window.matchMedia&&matchMedia("(hover: none)").matches))))document.documentElement.classList.add("tv-performance");})();
+(function(){
+  // TV mode is a compatibility fallback, not a high-DPI or touch-device layout.
+  var ua=navigator.userAgent||"",s=window.screen||{};
+  var width=s.width||window.innerWidth||0,height=s.height||window.innerHeight||0;
+  var shortSide=Math.min(width,height),longSide=Math.max(width,height);
+  var query=window.location.search||"";
+  if(/(?:^|[?&])tv=0(?:&|$)/.test(query))return;
+  var explicitTV=/Hikvision|SmartTV|Smart-TV|Tizen.*TV|Web0S|webOS.*TV|HbbTV|NetCast|Viera|BRAVIA|GoogleTV|Android TV|AFT[A-Z]|TV Safari|\bTV\b/i.test(ua);
+  var handheld=/iPhone|iPad|iPod|Mobile|Tablet|Windows Phone|Silk/i.test(ua) ||
+    (/Android/i.test(ua)&&(navigator.maxTouchPoints||0)>0) ||
+    (/Macintosh/i.test(ua)&&(navigator.maxTouchPoints||0)>1);
+  var old=false;
+  try{new Function("return ({x:1})?.x");}catch(e){old=true;}
+  var largeLandscape=longSide>=1100&&shortSide>=600&&window.innerWidth>window.innerHeight;
+  var inferredTV=!handheld&&largeLandscape&&(old||(/Android/i.test(ua)&&!(navigator.maxTouchPoints>0)));
+  if(/(?:^|[?&])tv=1(?:&|$)/.test(query)||explicitTV||inferredTV)
+    document.documentElement.classList.add("tv-performance");
+})();
 </script>
+<style id="mobile-showroom-fit">
+@media(max-width:899px) and (orientation:portrait){
+  html:not(.tv-performance) main>.apps{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;min-height:0!important}
+  html:not(.tv-performance) .apps>.card .recent-access,
+  html:not(.tv-performance) .apps>.card:nth-child(n+5) .recent-access{width:96%!important;max-width:96%!important;min-width:0!important;gap:1px!important;padding:2px!important;font-size:clamp(7px,2vw,11px)!important;line-height:1.15!important}
+  html:not(.tv-performance) .apps>.card .recent-access span{max-width:100%;white-space:normal!important;text-align:center}
+  html:not(.tv-performance) .apps>.card h2{min-width:0;overflow-wrap:anywhere}
+}
+</style>
 <style id="tv-performance-style">
 html.tv-performance *,html.tv-performance *::before,html.tv-performance *::after{animation:none!important;transition:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
 html.tv-performance .celebration-layer,html.tv-performance #center-focus{display:none!important}
@@ -1697,7 +1723,7 @@ refresh();setInterval(refresh,15000);
     const appRoot=document.querySelector("#apps");
     const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const safeURL=v=>{try{const u=new URL(v);return u.protocol==="https:"?u.href:"#"}catch{return "#"}};
-    const safeImage=v=>/^assets\/[a-zA-Z0-9._-]+\.(webp|png|jpg|jpeg|svg)$/.test(String(v))?v:"assets/app0.webp";
+    const safeImage=(v,fallback="assets/app0.webp")=>/^assets\/[a-zA-Z0-9._-]+\.(webp|png|jpg|jpeg|svg)$/.test(String(v))?v:fallback;
     function appIcon(image){return iconByImage.get(image)||"M4 4h16v16H4z M8 9h8 M8 13h8"}
     function chooseLayout(count){
       const portrait=window.innerWidth<900||window.innerWidth/window.innerHeight<5/6;
@@ -1715,7 +1741,7 @@ const scenes=[
 [1648,928,[[469,157],[1296,119],[1200,717],[338,678]]],
 [1648,928,[[291,75],[1180,94],[1212,598],[318,636]]],
 [1648,928,[[316,34],[1323,83],[1323,605],[314,620]]]
-];const [w,h,p]=scenes[i];const src=esc(i===0?'assets/po-mobile.png':safeImage(image)||'assets/app'+i+'.webp');const [a,b,c,d]=p;
+];const [w,h,p]=scenes[i];const src=esc(i===0?'assets/po-mobile.png':safeImage(image,'assets/app'+i+'.webp'));const [a,b,c,d]=p;
 const sw=Math.hypot(b[0]-a[0],b[1]-a[1]),sh=Math.hypot(d[0]-a[0],d[1]-a[1]);
 // Exact four-corner projective mapping, with screenshot aspect ratio preserved.
 const dx1=b[0]-c[0],dx2=d[0]-c[0],dx3=a[0]-b[0]+c[0]-d[0],dy1=b[1]-c[1],dy2=d[1]-c[1],dy3=a[1]-b[1]+c[1]-d[1],det=dx1*dy2-dx2*dy1;
