@@ -1667,6 +1667,34 @@ html.tv-performance .header-right .clock{border:2px solid #273990!important;bord
   </main>
 
 <script>
+// Sum authenticated app accounts; incomplete coverage is a lower bound, not zero.
+function formatAppUserTotal(data){
+  var apps=data&&Array.isArray(data.apps)?data.apps:[];
+  var known=0,total=0;
+  for(var i=0;i<apps.length;i++){
+    var count=apps[i]&&apps[i].active_users;
+    if(typeof count==="number"&&isFinite(count)&&count>=0&&Math.floor(count)===count){known++;total+=count;}
+  }
+  var label="—",title="Application user data unavailable",ready=false;
+  if(known>0){
+    var complete=data.complete===true&&known===apps.length;
+    label=total.toLocaleString()+(complete?"":"+");
+    title="Authenticated active accounts across "+known+" of "+apps.length+" applications. Accounts may overlap."+(complete?"":" Some application counts are unavailable; displayed count is a minimum.");
+    ready=true;
+  }
+  return {label:label,title:title,ready:ready};
+}
+function updateAppUserTotal(data,animate){
+  var result=formatAppUserTotal(data),counter=document.getElementById("online-counter"),number=document.getElementById("online-number");
+  if(number.textContent!==result.label){
+    number.textContent=result.label;
+    if(animate&&result.ready){
+      number.classList.remove("count-flash");void number.offsetWidth;number.classList.add("count-flash");
+    }
+  }
+  counter.title=result.title;
+  if(result.ready)counter.classList.add("ready");else counter.classList.remove("ready");
+}
 (function(){
 if(!document.documentElement.classList.contains("tv-performance"))return;
     var apps = [
@@ -1689,8 +1717,8 @@ for(var i=0;i<apps.length;i++){
 }
 function refresh(){
  var x=new XMLHttpRequest();x.open("GET",base+"/api/authenticated-online",true);x.timeout=10000;
- function unavailable(){for(var k in labels)labels[k].textContent="Online: — | Last Active: —";document.getElementById("online-number").textContent="—";}
- x.onerror=x.ontimeout=unavailable;x.onload=function(){try{if(x.status!==200)throw Error();var d=JSON.parse(x.responseText);unavailable();for(var j=0;j<d.apps.length;j++){var a=d.apps[j],l=labels[a.app_id];if(l){var t=a.last_active_at?new Date(new Date(a.last_active_at).getTime()+28800000):null;l.textContent="Online: "+(typeof a.active_users==="number"?a.active_users:"—")+" | Last Active: "+(t&&!isNaN(t.getTime())?t.toISOString().slice(0,16).replace("T"," ")+" MYT":"—");}}document.getElementById("online-number").textContent=d.complete?d.total_app_users:"—";}catch(e){unavailable();}};x.send();
+ function unavailable(){for(var k in labels)labels[k].textContent="Online: — | Last Active: —";updateAppUserTotal(null,false);}
+ x.onerror=x.ontimeout=unavailable;x.onload=function(){try{if(x.status!==200)throw Error();var d=JSON.parse(x.responseText);for(var k in labels)labels[k].textContent="Online: — | Last Active: —";for(var j=0;j<d.apps.length;j++){var a=d.apps[j],l=labels[a.app_id];if(l){var t=a.last_active_at?new Date(new Date(a.last_active_at).getTime()+28800000):null;l.textContent="Online: "+(typeof a.active_users==="number"?a.active_users:"—")+" | Last Active: "+(t&&!isNaN(t.getTime())?t.toISOString().slice(0,16).replace("T"," ")+" MYT":"—");}}updateAppUserTotal(d,false);}catch(e){unavailable();}};x.send();
 }
 refresh();setInterval(refresh,15000);
 })();
@@ -1916,21 +1944,15 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
     }
 
     // Public aggregate, not individual employee accounts or external app sessions.
-    const onlineCounter=document.getElementById("online-counter");
-    const onlineNumber=document.getElementById("online-number");
     async function refreshOnlineCount(){
       if(!presenceEnabled)return;
       try{
         const response=await fetch(apiBase+"/api/authenticated-online",{cache:"no-store",signal:AbortSignal.timeout(7000)});
         if(!response.ok)throw Error("Online counter unavailable");
         const data=await response.json();
-        if(!data.complete||!Number.isInteger(data.total_app_users)||data.total_app_users<0)throw Error("Incomplete application coverage");
-        const nextCount=data.total_app_users.toLocaleString();
-        if(onlineNumber.textContent!==nextCount){onlineNumber.textContent=nextCount;if(!document.documentElement.classList.contains("tv-performance")){onlineNumber.classList.remove("count-flash");void onlineNumber.offsetWidth;onlineNumber.classList.add("count-flash");}}
-        onlineCounter.classList.add("ready");
+        updateAppUserTotal(data,true);
       }catch{
-        onlineNumber.textContent="—";
-        onlineCounter.classList.remove("ready");
+        updateAppUserTotal(null,false);
       }
     }
     if(presenceEnabled){
