@@ -34,9 +34,9 @@ export function createOrderPresenceHandler({pool,fetcher=globalThis.fetch,record
  };
 }
 
-// Order authenticates directly; do not require the independent source-publisher
+// Order and Uniform authenticate directly; do not require the independent source-publisher
 // secret to display previously verified activity. Other applications unchanged.
 export function onlinePresenceSummary(row,keys){
- const configured=row.app_id===ORDER_APP_ID||(typeof keys[row.app_id]==="string"&&keys[row.app_id].length>=32);
+ const configured=row.app_id===ORDER_APP_ID||row.app_id==="00000000-0000-4000-8000-000000000005"||(typeof keys[row.app_id]==="string"&&keys[row.app_id].length>=32);
  return {app_id:row.app_id,active_users:configured&&row.last_active_at?row.active_users:null,last_active_at:row.last_active_at};
 }
