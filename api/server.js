@@ -8,6 +8,7 @@ import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
 import { recordPresence, browserDevice, purgePresenceDetails } from "./presence-monitor.js";
 
 import { createOrderPresenceHandler, onlinePresenceSummary } from "./order-presence.js";
+import { createFleetPresenceHandler } from "./fleet-presence.js";
 
 import { initCommandCentre, runCommandChecks, commandHealth, commandAnalytics, HEALTH_INTERVAL_MS, validateBranchSnapshot, saveBranchSnapshot, getBranchSnapshots } from "./command-centre.js";
 
@@ -181,6 +182,8 @@ app.post("/api/asset-presence",async(req,res)=>{try{
  await recordPresence(pool,ASSET_APP_ID,userKey,{account:user.email,name:rows[0].full_name,device:browserDevice(req.headers["user-agent"])});
  return res.sendStatus(204);
 }catch{return res.status(503).json({error:"presence_unavailable"})}});
+// Fleet Care uses a read-only, body-free active-profile check.
+app.post("/api/fleet-presence",createFleetPresenceHandler({pool}));
 app.get("/api/authenticated-online",async(req,res,next)=>{try{
  const keys=JSON.parse(process.env.APP_PRESENCE_KEYS||"{}");
  const q=await pool.query("SELECT a.id AS app_id,count(p.user_key) FILTER (WHERE p.last_seen>now()-interval '90 seconds')::int AS active_users,max(p.last_seen) AS last_active_at FROM apps a LEFT JOIN authenticated_app_presence p ON p.app_id=a.id WHERE a.enabled=true GROUP BY a.id");

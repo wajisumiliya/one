@@ -12,3 +12,20 @@ The workspace owner explicitly authorized all eight Hasani applications to send 
 - Deployment: deploy the Workspace API first, followed by application backends/Edge Functions. Verify using a designated test account. Older clients may lack a recognizable device category; older records may remain anonymous until activity is reported again.
 
 Authorization to share this limited telemetry is not authorization to collect additional employee information.
+
+## Fleet Care direct verification
+
+Fleet's fixed Supabase tenant is verified with the existing browser publishable key
+configured as `FLEET_SUPABASE_PUBLISHABLE_KEY` in Render. The browser sends only the
+user's access token in the authorization header to the existing Workspace API;
+the token is neither persisted nor echoed. Auth must confirm the authenticated
+Fleet login alias and UUID. The existing stable catalog RPC calls
+`fleet_private.current_profile()`, which rejects inactive and missing accounts.
+A filtered HEAD with an exact count forces evaluation of the scalar result and
+requires `Content-Range: 0-0/1`; no catalog body is read or returned. This avoids
+retrieving the full fleet snapshot, account directory or vehicle/company data.
+If the deployed gateway cannot support this check, fail closed. The active-account
+check does not distinguish mandatory password changes (the prior Edge heartbeat
+also counted these active accounts). No display name or branch label is retrieved.
+The existing hashed ID, login alias, coarse device, and retention policy apply.
+The Fleet branch snapshot is service-role-only; no direct branch publisher is added.
