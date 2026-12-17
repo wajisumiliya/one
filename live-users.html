@@ -54,7 +54,7 @@ async function refresh(){
  var result=await response.json();if(rev!==epoch)return;if(!Array.isArray(result.users)||!Array.isArray(result.apps))throw Error("Invalid monitor response");
  $("health").textContent="● Online";data=result;updateApps(data.apps);render();$("updated").textContent="Updated "+date(data.observed_at)+" MYT";$("monitor-error").textContent=data.truncated?"Showing up to 2,000 recent accounts. Counts are minimums.":"";
  }catch(e){if(rev===epoch){$("health").textContent="Retrying";data=null;clearRows();$("active").textContent="—";$("apps-in-use").textContent="—";$("recent").textContent="—";$("updated").textContent="Refresh unavailable";$("monitor-error").textContent="Unable to load current activity. Retrying automatically."}}
- finally{if(rev===epoch){busy=false;$("refresh").disabled=false;if(token)timer=setTimeout(refresh,15000)}}
+ finally{if(rev===epoch){busy=false;$("refresh").disabled=false;if(token)timer=setTimeout(refresh,5000)}}
 }
 $("login-form").addEventListener("submit",async function(e){e.preventDefault();var rev=++epoch;$("sign-in").disabled=true;$("login-error").textContent="";var password=$("password").value;$("password").value="";
  try{var response=await fetch(base+"/api/admin/presence/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:password}),cache:"no-store"});if(rev!==epoch)return;
