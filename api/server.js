@@ -27,7 +27,7 @@ app.use(cors({origin(origin,callback) {
 }}));
 app.use(express.json({limit:"20kb"}));
 app.use("/api", rateLimit({windowMs:60_000,limit:120,skip:req=>req.path==="/authenticated-presence",standardHeaders:"draft-7",legacyHeaders:false}));
-app.use("/api/admin/login",rateLimit({windowMs:15*60_000,limit:8,standardHeaders:"draft-7",legacyHeaders:false}));
+app.use(["/api/admin/login","/api/admin/presence/login"],rateLimit({windowMs:15*60_000,limit:8,standardHeaders:"draft-7",legacyHeaders:false}));
 app.use((req,res,next)=>{res.set("Cache-Control","no-store");next()});
 const allowed = new Set(["https:"]);
 const defaults = [
@@ -252,6 +252,35 @@ app.post("/api/launch",async(req,res,next)=>{try{
  const q=await pool.query("INSERT INTO launches(app_id,session_id) SELECT id,$2::uuid FROM apps WHERE id=$1 AND enabled=true RETURNING id",[req.body.id,sid||null]);
  if(!q.rowCount)return res.status(404).json({error:"Application not found"});
  res.status(202).json({recorded:true});
+}catch(e){next(e)}});
+// Read-only, short-lived session, separate from application-management privileges.
+function presenceAdmin(req,res,next){
+ const h=req.headers.authorization||"";
+ if(!h.startsWith("Bearer "))return res.status(401).json({error:"Login required"});
+ try{
+  const claim=jwt.verify(h.slice(7),SECRET,{algorithms:["HS256"],issuer:"hasani-workspace"});
+  if(claim.role!=="presence-admin")throw Error();
+  next();
+ }catch{res.status(401).json({error:"Session expired or invalid"})}
+}
+app.post("/api/admin/presence/login",(req,res)=>{
+ if(!equalPassword(req.body?.password))return res.status(401).json({error:"Incorrect password"});
+ const token=jwt.sign({role:"presence-admin"},SECRET,{algorithm:"HS256",expiresIn:"15m",issuer:"hasani-workspace"});
+ res.json({token,expires_in:900});
+});
+app.get("/api/admin/presence/users",presenceAdmin,async(req,res,next)=>{try{
+ const result=await pool.query(`SELECT a.id AS app_id,a.title AS application,
+ NULL::text AS account_label,NULL::text AS display_name,NULL::text AS device_type,
+ NULL::timestamptz AS active_since,p.last_seen,
+ (p.last_seen>now()-interval '90 seconds') AS online,
+ left(p.user_key,8) AS account_ref,
+ count(*) OVER()::int AS total_rows
+ FROM authenticated_app_presence p JOIN apps a ON a.id=p.app_id
+ WHERE a.enabled=true AND p.last_seen>now()-interval '24 hours'
+ ORDER BY online DESC,p.last_seen DESC LIMIT 2000`);
+ const apps=await pool.query("SELECT id,title FROM apps WHERE enabled=true ORDER BY sort_order,title");
+ const total=result.rows[0]?.total_rows||0;
+ res.json({users:result.rows.map(({total_rows,...row})=>row),apps:apps.rows,window_seconds:90,retention_hours:24,truncated:total>2000,observed_at:new Date().toISOString()});
 }catch(e){next(e)}});
 app.post("/api/admin/login",(req,res)=>{
  if(!equalPassword(req.body?.password))return res.status(401).json({error:"Incorrect password"});

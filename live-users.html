@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hasani One | Live User Monitor</title>
+<style>
+:root{color-scheme:dark;--navy:#0b1b36;--line:#344d70;--muted:#b6c8df;--blue:#9bc7ff;--green:#70e7b1}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top left,#193c68,#08152a 65%);color:#f5f8ff;font:15px/1.5 "Segoe UI",Arial,sans-serif}main{max-width:1320px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}header img{height:40px;width:auto;max-width:180px;object-fit:contain;background:#fff;border-radius:6px;padding:3px 7px}a{color:var(--blue);text-decoration:none}h1{font-size:clamp(22px,4vw,32px);margin:0}h2{margin:0 0 14px;font-size:20px}.muted{color:var(--muted)}.panel{background:#102747;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 10px 35px #0004}#login{max-width:430px;margin:12vh auto 0}label{display:block;font-weight:600;margin:12px 0 5px}input,select,button{font:inherit;color:#fff;border-radius:7px;border:1px solid #58769b;background:#0b1b34;padding:10px 12px}input,select{min-width:0}#password{width:100%}button{cursor:pointer;background:#28569a;font-weight:600}button:hover{background:#356ab6}button:disabled{opacity:.55;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #a9d2ff;outline-offset:2px}.login-button{width:100%;margin-top:16px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.stat{background:#142f50;border:1px solid var(--line);border-radius:10px;padding:16px}.stat strong{display:block;font-size:28px;color:var(--green);font-variant-numeric:tabular-nums}.tools{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:18px 0}.tools>div{flex:1;min-width:145px}.tools input,.tools select{width:100%}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;min-width:740px;text-align:left}th,td{padding:11px 12px;border-bottom:1px solid #2b4262;vertical-align:middle}th{background:#1b3659;white-space:nowrap;color:#dfedff;font-size:13px}td{font-size:14px;overflow-wrap:anywhere}tbody tr:last-child td{border:0}.status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;color:var(--muted)}.status::before{content:"";width:8px;height:8px;border-radius:50%;background:#8295af}.status.online{color:var(--green)}.status.online::before{background:var(--green)}.error{color:#ffb3b8}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.small{font-size:12px}[hidden]{display:none!important}@media(max-width:650px){main{padding:12px}.panel{padding:15px}.stat{padding:10px}.stat strong{font-size:22px}.stat .muted{font-size:12px}.tools{gap:8px}header{margin-bottom:15px}#login{margin:8vh auto 0}}
+</style>
+</head>
+<body><main>
+<header><div><a href="/">← Hasani One</a><h1>Live User Monitor</h1></div><img src="/assets/logo.webp" alt="Hasani Books"></header>
+<section class="panel" id="login"><h2>Super Admin access</h2><p class="muted">Enter your existing Hasani One administrator password to view recent authenticated application activity.</p>
+<form id="login-form"><label for="password">Administrator password</label><input id="password" type="password" autocomplete="current-password" maxlength="512" required><button class="login-button" id="sign-in" type="submit">Unlock monitor</button><p id="login-error" class="error" role="alert"></p></form></section>
+<section class="panel" id="monitor" hidden>
+<div class="topline"><div><h2>Application activity</h2><div class="muted small" id="updated" aria-live="polite">Loading…</div></div><button id="lock" type="button">Lock monitor</button></div>
+<div class="stats"><div class="stat"><span class="muted">Active accounts</span><strong id="active">—</strong></div><div class="stat"><span class="muted">Applications in use</span><strong id="apps-in-use">—</strong></div><div class="stat"><span class="muted">Recent accounts</span><strong id="recent">—</strong></div></div>
+<div class="tools"><div><label for="app-filter">Application</label><select id="app-filter"><option value="">All applications</option></select></div><div><label for="status-filter">Status</label><select id="status-filter"><option value="online">Online now</option><option value="all">All recent</option><option value="offline">Offline / inactive</option></select></div><div><label for="search">Search account</label><input id="search" type="search" placeholder="Username or name"></div><button id="refresh" type="button">Refresh</button></div>
+<p class="error" id="monitor-error" role="alert"></p>
+<div class="table-wrap"><table><thead><tr><th>Account / name</th><th>Application</th><th>Last reported device</th><th>Active since*</th><th>Last active (MYT)</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div><p class="muted small">*Active since is the start of the observed activity period, not necessarily the login time. Online means seen within 90 seconds. Accounts may overlap between applications. This view currently shows anonymous account references from the last 24 hours. Names, device types and session start times are unavailable until the corresponding identity integration is authorized. The monitor locks automatically after 15 minutes.</p>
+</section></main>
+<script src="/config.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)},token="",timer=null,expiry=null,epoch=0,busy=false,data=null;
+var base=String(window.HASANI_API_BASE||"https://hasani-workspace-api.onrender.com").replace(/\/$/,"");
+function clearRows(){while($("users").firstChild)$("users").removeChild($("users").firstChild)}
+function lock(message){
+ epoch++;token="";busy=false;data=null;clearTimeout(timer);clearTimeout(expiry);clearRows();
+ $("active").textContent="—";$("apps-in-use").textContent="—";$("recent").textContent="—";
+ $("monitor").hidden=true;$("login").hidden=false;$("password").value="";$("search").value="";$("monitor-error").textContent="";$("login-error").textContent=message||"";$("sign-in").disabled=false;$("refresh").disabled=false;
+ $("password").focus();
+}
+function date(value){if(!value)return "—";var d=new Date(value);if(isNaN(d.getTime()))return "—";try{return d.toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true})}catch{return d.toISOString()}}
+function cell(row,value){var td=document.createElement("td");td.textContent=value||"—";row.appendChild(td);return td}
+function render(){
+ if(!data)return;var rows=data.users,app=$("app-filter").value,state=$("status-filter").value,query=$("search").value.trim().toLowerCase();clearRows();
+ var active=rows.filter(function(r){return r.online===true});
+ $("active").textContent=active.length+(data.truncated?"+":"");$("apps-in-use").textContent=new Set(active.map(function(r){return r.app_id})).size+" / "+data.apps.length;$("recent").textContent=rows.length+(data.truncated?"+":"");
+ var filtered=rows.filter(function(r){return (!app||r.app_id===app)&&(state==="all"||(state==="online"&&r.online)||(state==="offline"&&!r.online))&&(!query||[r.account_label,r.display_name,r.account_ref].join(" ").toLowerCase().indexOf(query)!==-1)});
+ filtered.forEach(function(r){var tr=document.createElement("tr");var label=r.account_label||"Account "+r.account_ref;var name=r.display_name&&r.display_name!==r.account_label?r.display_name+" · "+label:label;cell(tr,name);cell(tr,r.application);cell(tr,r.device_type||"Unavailable");cell(tr,date(r.active_since));cell(tr,date(r.last_seen));var td=cell(tr,"");td.textContent="";var status=document.createElement("span");status.className="status"+(r.online?" online":"");status.textContent=r.online?"Online":"Inactive";td.appendChild(status);$("users").appendChild(tr)});
+ if(!filtered.length){var tr=document.createElement("tr");var td=cell(tr,"No matching recent activity.");td.colSpan=6;$("users").appendChild(tr)}
+}
+function updateApps(apps){var sel=$("app-filter"),selected=sel.value;while(sel.options.length>1)sel.remove(1);apps.forEach(function(a){var o=document.createElement("option");o.value=a.id;o.textContent=a.title;sel.appendChild(o)});sel.value=selected;if(sel.selectedIndex<0)sel.value=""}
+async function refresh(){
+ if(!token||busy)return;var rev=epoch;busy=true;$("refresh").disabled=true;clearTimeout(timer);
+ try{
+ var response=await fetch(base+"/api/admin/presence/users",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+ if(rev!==epoch)return;
+ if(response.status===401){lock("Session expired. Enter your password again.");return}
+ if(!response.ok)throw Error("Monitor unavailable");
+ var result=await response.json();if(rev!==epoch)return;if(!Array.isArray(result.users)||!Array.isArray(result.apps))throw Error("Invalid monitor response");
+ data=result;updateApps(data.apps);render();$("updated").textContent="Updated "+date(data.observed_at)+" MYT";$("monitor-error").textContent=data.truncated?"Showing up to 2,000 recent accounts. Counts are minimums.":"";
+ }catch(e){if(rev===epoch){data=null;clearRows();$("active").textContent="—";$("apps-in-use").textContent="—";$("recent").textContent="—";$("updated").textContent="Refresh unavailable";$("monitor-error").textContent="Unable to load current activity. Retrying automatically."}}
+ finally{if(rev===epoch){busy=false;$("refresh").disabled=false;if(token)timer=setTimeout(refresh,15000)}}
+}
+$("login-form").addEventListener("submit",async function(e){e.preventDefault();var rev=++epoch;$("sign-in").disabled=true;$("login-error").textContent="";var password=$("password").value;$("password").value="";
+ try{var response=await fetch(base+"/api/admin/presence/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:password}),cache:"no-store"});if(rev!==epoch)return;
+ if(response.status===429)throw Error("Too many attempts. Try again later.");if(response.status===401)throw Error("Incorrect password.");if(!response.ok)throw Error("Monitor unavailable. Try again after deployment.");
+ var result=await response.json();if(rev!==epoch)return;if(typeof result.token!=="string")throw Error("Invalid server response");token=result.token;$("login").hidden=true;$("monitor").hidden=false;$("status-filter").value="online";expiry=setTimeout(function(){lock("Session expired. Enter your password again.")},900000);refresh();
+ }catch(err){if(rev===epoch)$("login-error").textContent=err.message||"Unable to sign in."}finally{if(rev===epoch)$("sign-in").disabled=false}
+});
+$("lock").addEventListener("click",function(){lock()});$("refresh").addEventListener("click",refresh);$("app-filter").addEventListener("change",render);$("status-filter").addEventListener("change",render);$("search").addEventListener("input",render);
+window.addEventListener("pagehide",function(){lock()});
+})();
+</script>
+</body></html>
