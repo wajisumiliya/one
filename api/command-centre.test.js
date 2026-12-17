@@ -10,6 +10,22 @@ test("successful or protected routes are reachable, and redirects stay on same h
  n=0;r=await probe(target,async()=>{n++;return {code:302,location:"https://other.example/"}});assert.equal(r.state,"redirect");assert.equal(n,1);
  r=await probe(target,async()=>({code:302,location:"/"}));assert.equal(r.state,"redirect");
 });
+test("canonical www redirects do not cause false service alerts",async()=>{
+ const visited=[];
+ const r=await probe("https://hasanione.com/po",async url=>{
+  visited.push(url.href);
+  return visited.length===1?{code:301,location:"https://www.hasanione.com/po"}:{code:200};
+ });
+ assert.equal(r.state,"reachable");
+ assert.deepEqual(visited,["https://hasanione.com/po","https://www.hasanione.com/po"]);
+ assert.ok(Object.values(TARGETS).every(url=>new URL(url).origin==="https://www.hasanione.com"));
+ for(const location of ["https://www.hasanione.com/","https://hasanione.com/index.html","https://www.hasanione.com.evil.example/po","http://www.hasanione.com/po","https://user@www.hasanione.com/po","https://www.hasanione.com:444/po"]){
+  let calls=0;
+  const result=await probe(target,async()=>{calls++;return {code:301,location}});
+  assert.equal(result.state,"redirect");
+  assert.equal(calls,1);
+ }
+});
 test("network errors and 500s are unavailable; only consecutive failures become down",async()=>{
  assert.equal((await probe(target,async()=>{throw Error("timeout")})).state,"unavailable");
  assert.equal((await probe(target,async()=>({code:500}))).state,"unavailable");
