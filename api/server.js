@@ -12,6 +12,8 @@ import { createFleetPresenceHandler } from "./fleet-presence.js";
 
 import { initCommandCentre, runCommandChecks, commandHealth, commandAnalytics, HEALTH_INTERVAL_MS, validateBranchSnapshot, saveBranchSnapshot, getBranchSnapshots } from "./command-centre.js";
 
+import { installExternalMonitor } from "./external-monitor.js";
+
 const { Pool } = pg;
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -275,6 +277,7 @@ app.get("/api/admin/presence/users",presenceAdmin,async(req,res,next)=>{try{
  const total=result.rows[0]?.total_rows||0;
  res.json({users:result.rows.map(({total_rows,...row})=>row),apps:apps.rows,window_seconds:90,retention_hours:24,truncated:total>2000,observed_at:new Date().toISOString()});
 }catch(e){next(e)}});
+installExternalMonitor(app,pool,presenceAdmin);
 // The command centre uses the same short-lived, read-only monitor authorization.
 app.get("/api/admin/presence/command-health",presenceAdmin,async(req,res,next)=>{try{
  const start=performance.now();await pool.query("SELECT 1");const database_ms=Math.round(performance.now()-start);
@@ -404,3 +407,4 @@ setTimeout(()=>runCommandChecks(pool).catch(()=>console.error("Command centre ch
 setInterval(()=>runCommandChecks(pool).catch(()=>console.error("Command centre check failed")),HEALTH_INTERVAL_MS);
 setInterval(()=>monitor().catch(console.error),5*60*1000);
 setInterval(()=>pool.query("DELETE FROM portal_presence WHERE last_seen < now() - interval '1 day'").catch(console.error),60*60*1000);
+

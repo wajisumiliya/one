@@ -1,0 +1,31 @@
+name: Workspace tests and security
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and automated regression tests
+        run: |
+          node --check api/server.js
+          node --check command-centre-ui.js
+          node --test api/*.test.js monitor/*.test.mjs
+      - name: Audit central API production dependencies
+        working-directory: api
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
