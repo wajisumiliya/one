@@ -1,10 +1,11 @@
 import https from "node:https";
 import {performance} from "node:perf_hooks";
+import {APP_PATHS} from "./monitor-contract.js";
 
 // Fixed public workspace routes only. Never probe user-supplied hosts, private URLs,
 // database URLs, or forward authentication headers to an application.
 export const TARGETS = Object.freeze(Object.fromEntries(
- ["/po","/school/","/quo","/order","/uni","/asset","/fleet/","/payroll"].map((path,i)=>[
+ APP_PATHS.map((path,i)=>[
   "00000000-0000-4000-8000-"+String(i+1).padStart(12,"0"),"https://www.hasanione.com"+path
  ])
 ));
@@ -248,3 +249,4 @@ export async function getBranchSnapshots(db,keys=configuredPublisherKeys()){
  FROM apps a LEFT JOIN command_branch_snapshots s ON s.app_id=a.id WHERE a.enabled=true ORDER BY a.sort_order,a.title`);
  return {apps:r.rows.map(a=>branchReportState(a,keys)),window_seconds:90,minimum_group_size:3,observed_at:new Date().toISOString()};
 }
+
