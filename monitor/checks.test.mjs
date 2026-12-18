@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runChecks,publish,API} from './checks.mjs';
+import {runChecks,publish,API,securityHeaderReason} from './checks.mjs';
 import {APP_IDS,APP_PATHS,CHECK_KEYS,validateReport,createReportStore,monitorAuthorized} from '../api/monitor-contract.js';
 import {TARGETS} from '../api/command-centre.js';
 // Independently record the public launch paths verified in the live portal.
@@ -82,4 +82,32 @@ test('incident transitions deduplicate failures, preserve unknowns and notify re
  s=transition(s,row('skipped'),at);assert.equal(s.recovered.length,0);assert.deepEqual(s.open,['route-1']);
  s=transition(s,row('pass'),at);assert.deepEqual(s.recovered,['route-1']);assert.equal(s.open.length,0);assert.equal(s.history.length,2);
  s=transition(s,row('pass'),at);assert.equal(s.recovered.length,0);
+});
+
+test('security header findings identify exact missing or inactive response headers',()=>{
+ const good={'strict-transport-security':'max-age=31536000; includeSubDomains','x-content-type-options':'nosniff','content-security-policy':"default-src 'self'"};
+ assert.equal(securityHeaderReason(new Headers(good)),'ok');
+ const names=['strict-transport-security','x-content-type-options','content-security-policy'];
+ const ids=['hsts','nosniff','csp'];
+ for(let mask=1;mask<8;mask++){
+  const h=new Headers(good),missing=[];
+  names.forEach((name,i)=>{if(mask&(1<<i)){h.delete(name);missing.push(ids[i])}});
+  assert.equal(securityHeaderReason(h),'headers-'+missing.join('-'));
+ }
+ assert.equal(securityHeaderReason(new Headers({...good,'strict-transport-security':'max-age=0'})),'headers-hsts');
+ assert.equal(securityHeaderReason(new Headers({...good,'strict-transport-security':'max-age=86400; max-age=1'})),'headers-hsts');
+ assert.equal(securityHeaderReason(new Headers({...good,'strict-transport-security':'includeSubDomains; max-age=86400'})),'ok');
+ assert.equal(securityHeaderReason(new Headers({...good,'x-content-type-options':'invalid'})),'headers-nosniff');
+ const reportOnly=new Headers(good);reportOnly.delete('content-security-policy');reportOnly.set('content-security-policy-report-only',"default-src 'self'");
+ assert.equal(securityHeaderReason(reportOnly),'headers-csp');
+});
+test('exact header warning survives the strict report validator without raw headers',async()=>{
+ const r=await run({fetcher:async(url,opts)=>{
+  if(url.endsWith('/po'))return new Response('<html><title>Application</title></html>',{headers:{'content-type':'text/html','x-content-type-options':'nosniff','content-security-policy-report-only':"default-src 'self'"}});
+  return fake(url,opts);
+ }});
+ const finding=r.checks.find(c=>c.key==='security-1');
+ assert.equal(finding.state,'warning');assert.equal(finding.reason,'headers-hsts-csp');
+ assert.ok(validateReport(r));
+ assert.ok(!JSON.stringify(r).includes('default-src'));
 });

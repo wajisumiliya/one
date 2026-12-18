@@ -45,6 +45,19 @@ function evaluate(key,r,valid){
 const success=r=>r.code>=200&&r.code<300;
 const isHtml=r=>success(r)&&/text\/html/i.test(r.response?.headers.get('content-type')||'')&&/<(?:html|!doctype html)\b/i.test(r.text||'')&&!/<title>\s*(?:404|not found|service unavailable|bad gateway|Hasani One\s*<)/i.test(r.text||'');
 const allIds=a=>Array.isArray(a)&&APP_IDS.every(id=>a.some(x=>x.app_id===id||x.id===id));
+// Report fixed missing/invalid header categories only, never raw header values.
+// An enforcing CSP response header is distinct from report-only or HTML meta CSP.
+// This is a baseline configuration check, not a proof of policy effectiveness.
+export function securityHeaderReason(headers){
+ const missing=[];
+ const hsts=headers?.get('strict-transport-security')||'';
+ const ages=hsts.split(';').map(v=>v.trim()).filter(v=>/^max-age(?:\s|=|$)/i.test(v));
+ const age=ages.length===1&&/^max-age\s*=\s*(\d+)$/i.exec(ages[0]);
+ if(!age||!Number.isFinite(Number(age[1]))||Number(age[1])<=0)missing.push('hsts');
+ if(headers?.get('x-content-type-options')?.trim().toLowerCase()!=='nosniff')missing.push('nosniff');
+ if(!headers?.get('content-security-policy')?.trim())missing.push('csp');
+ return missing.length?'headers-'+missing.join('-'):'ok';
+}
 export const AUTH_TARGETS={
   1:{url:PORTAL+'/school/api/auth/session',secret:'SCHOOL_MONITOR_COOKIE',headers:v=>({Cookie:'__Host-hasani_school_purchase_session='+v}),valid:r=>success(r)&&typeof json(r)?.user?.id==='string'},
   7:{url:'https://hasaniworkhub.onrender.com/api/auth/me',secret:'PAYROLL_MONITOR_TOKEN',headers:v=>({Authorization:'Bearer '+v}),valid:r=>success(r)&&json(r)?.ok===true&&!!json(r)?.user}
@@ -55,9 +68,8 @@ export async function runChecks({env=process.env,fetcher=fetch,sleep=delay}={}){
  const routes=await Promise.all(APP_PATHS.map(async(path,i)=>{
   let r;const route=await retry(async()=>{r=await q(PORTAL+path,{follow:true});return evaluate('route-'+(i+1),r,isHtml(r))});
   // Header checks are advisory: application-specific CSP policies differ.
-  const headers=r.response?.headers;
-  const missing=!headers?.get('strict-transport-security')||!headers?.get('x-content-type-options')||!headers?.get('content-security-policy');
-  const security=result('security-'+(i+1),route.state!=='pass'?'skipped':missing?'warning':'pass',route.state!=='pass'?'unavailable':missing?'missing-header':'ok',r.code,r.ms);
+  const reason=route.state!=='pass'?'unavailable':securityHeaderReason(r.response?.headers);
+  const security=result('security-'+(i+1),route.state!=='pass'?'skipped':reason==='ok'?'pass':'warning',reason,r.code,r.ms);
   const authKey='auth-'+(i+1),spec=AUTH_TARGETS[i];
   let auth=result(authKey,'skipped',spec?'no-credential':'unsupported');
   if(spec&&env[spec.secret]){

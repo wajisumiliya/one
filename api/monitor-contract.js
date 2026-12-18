@@ -7,7 +7,7 @@ export const APP_IDS = APP_NAMES.map((_,i)=>'00000000-0000-4000-8000-'+String(i+
 export const BRANCH_ONLY = new Set([0,1,3,4,7]);
 export const CHECK_KEYS = new Set([...APP_PATHS.flatMap((_,i)=>['route','security','auth','branch'].map(kind=>kind+'-'+(i+1))), 'api-health','api-public','api-command','api-presence','api-auth-guard','api-branch']);
 export const STATES = new Set(['pass','fail','warning','skipped']);
-export const REASONS = new Set(['ok','http','timeout','unexpected','redirect','missing-header','no-credential','unsupported','expired','awaiting','not-configured','not-applicable','unavailable','invalid-response','stale']);
+export const REASONS = new Set(['ok','http','timeout','unexpected','redirect','missing-header','headers-hsts','headers-nosniff','headers-csp','headers-hsts-nosniff','headers-hsts-csp','headers-nosniff-csp','headers-hsts-nosniff-csp','no-credential','unsupported','expired','awaiting','not-configured','not-applicable','unavailable','invalid-response','stale']);
 export const REPORT_MAX_AGE = 45*60*1000;
 
 export function monitorAuthorized(header,key){
