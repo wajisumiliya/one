@@ -1,7 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const APP_NAMES = ['PO Tracker','School Purchase','Quotation','Order System','Uniform Tracker','Company Asset System','Fleet Care','Hasani Books Payroll'];
-export const APP_PATHS = ['/po','/school/','/quo','/order','/uni','/asset','/fleet/','/payroll'];
+// Canonical launch URLs verified against the live workspace catalogue.
+export const APP_PATHS = Object.freeze(['/po','/school/','/quotation/','/order','/uniform','/assets','/fleet/','/payroll']);
 export const APP_IDS = APP_NAMES.map((_,i)=>'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'));
 export const BRANCH_ONLY = new Set([0,1,3,4,7]);
 export const CHECK_KEYS = new Set([...APP_PATHS.flatMap((_,i)=>['route','security','auth','branch'].map(kind=>kind+'-'+(i+1))), 'api-health','api-public','api-command','api-presence','api-auth-guard','api-branch']);

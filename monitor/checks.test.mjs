@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runChecks,publish,API} from './checks.mjs';
 import {APP_IDS,APP_PATHS,CHECK_KEYS,validateReport,createReportStore,monitorAuthorized} from '../api/monitor-contract.js';
+import {TARGETS} from '../api/command-centre.js';
+// Independently record the public launch paths verified in the live portal.
+const LIVE_PATHS=['/po','/school/','/quotation/','/order','/uniform','/assets','/fleet/','/payroll'];
 const data=APP_IDS.map(app_id=>({app_id,status:'fresh'}));
 const j=(value,status=200)=>Response.json(value,{status});
 const html=()=>new Response('<!doctype html><html><title>Application</title></html>',{headers:{'Content-Type':'text/html','strict-transport-security':'max-age=31536000','x-content-type-options':'nosniff','content-security-policy':"default-src 'self'"}});
@@ -13,11 +16,15 @@ const fake=async (url,opts)=>{
  if(pathname==='/api/admin/presence/command-health')return j({},401);
  if(pathname==='/school/api/auth/session'){assert.equal(opts.headers.Cookie,'__Host-hasani_school_purchase_session=demo');return j({user:{id:'id',email:'PRIVATE'}})}
  if(pathname==='/api/auth/me'){assert.equal(origin,'https://hasaniworkhub.onrender.com');return j({ok:true,user:{id:'id'},dataAccessToken:'PRIVATE'})}
- if(APP_PATHS.includes(pathname))return html();
+ if(LIVE_PATHS.includes(pathname))return html();
  throw Error('Unexpected URL');
 };
 const env={WORKSPACE_MONITOR_KEY:'k'.repeat(32),SCHOOL_MONITOR_COOKIE:'demo',PAYROLL_MONITOR_TOKEN:'demo',GITHUB_RUN_ID:'123'};
 const run=opts=>runChecks({fetcher:fake,env,sleep:async()=>{},...opts});
+test('both monitoring systems use the verified canonical portal routes',()=>{
+ assert.deepEqual(APP_PATHS,LIVE_PATHS);
+ assert.deepEqual(APP_IDS.map(id=>TARGETS[id]),LIVE_PATHS.map(path=>'https://www.hasanione.com'+path));
+});
 test('all eight routes, fixed APIs, optional auth, and scoped branches produce sanitized report',async()=>{
  const r=await run();assert.equal(r.checks.length,CHECK_KEYS.size);assert.ok(validateReport(r));
  assert.equal(r.checks.filter(c=>c.key.startsWith('route')&&c.state==='pass').length,8);
