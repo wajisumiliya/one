@@ -1,0 +1,10 @@
+import {randomBytes} from 'node:crypto';
+import {passwordHash,base32} from './src/security.mjs';
+const email=process.argv[2]?.trim().toLowerCase();
+if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Usage: node setup-admin.mjs <admin email>; password on stdin');
+let raw='';for await(const chunk of process.stdin)raw+=chunk.toString('utf8');
+const password=raw.replace(/\r?\n$/,'');
+const hash=await passwordHash(password),secret=base32(randomBytes(20));
+console.log('Add the following values directly to the existing Render service environment. Treat as confidential.');
+console.log('IAM_ADMIN_EMAIL='+email+'\nIAM_PASSWORD_HASH='+hash+'\nIAM_TOTP_SECRET='+secret);
+console.log('Register the TOTP key in an authenticator app: time-based, 6 digits, 30-second period, SHA-1. Never send this output in chat.');
