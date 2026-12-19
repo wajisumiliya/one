@@ -13,6 +13,7 @@ import { createFleetPresenceHandler } from "./fleet-presence.js";
 import { initCommandCentre, runCommandChecks, commandHealth, commandAnalytics, HEALTH_INTERVAL_MS, validateBranchSnapshot, saveBranchSnapshot, getBranchSnapshots } from "./command-centre.js";
 
 import { installExternalMonitor } from "./external-monitor.js";
+import { installIam } from "./iam/src/render.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -28,6 +29,8 @@ if (!SECRET || SECRET.length < 32 || !PASSWORD || PASSWORD.length < 12 || !DATAB
 const pool = new Pool({connectionString:DATABASE_URL,ssl:process.env.PG_SSL === "false" ? false : {rejectUnauthorized:process.env.PG_SSL_REJECT_UNAUTHORIZED !== "false"}});
 app.disable("x-powered-by");
 app.set("trust proxy",1);
+// Isolated IAM route; mount before existing portal CORS and JSON parsing.
+installIam(app,pool);
 app.use(helmet());
 app.use(cors({origin(origin,callback) {
   if (!origin || ORIGINS.includes(origin)) return callback(null,true);

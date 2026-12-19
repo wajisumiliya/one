@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handleIam} from '../src/index.mjs';
+import {passwordHash,verifyPassword,base32,totp,matchTotp,digest,readJson,COOKIE} from '../src/security.mjs';
+import {normalizeRows,summarize} from '../src/registry.mjs';
+import {APPS} from '../src/catalog.mjs';
+import {excel} from '../src/xlsx.mjs';
+import {createStore} from '../src/postgres.mjs';
+import {readFileSync} from 'node:fs';
+const origin='https://hasani-workspace-api.onrender.com',password='local-test-only-password-2026',email='owner@example.test';
+const secret=base32(Buffer.from('12345678901234567890'));
+const env={IAM_ENABLED:'true',IAM_ORIGIN:origin,IAM_ADMIN_EMAIL:email,IAM_PASSWORD_HASH:await passwordHash(password,'01234567890123456789012345678901'),IAM_TOTP_SECRET:secret,SYNC_SCHOOL_KEY:'s'.repeat(64),SYNC_PO_KEY:'p'.repeat(64)};
+const acct={username:'admin@example.test',name:'Test',role:'admin',branch:'HQ',active:true};
+const code=()=>totp(secret,Math.floor(Date.now()/30000));
+function req(path,{body,cookie,headers={},host=origin}={}){
+ return new Request(host+'/iam'+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
+}
+function memory(){
+ const sessions=new Map(),tickets=new Map(),snapshots=new Map(),events=[],history=[];let last=-1,attempts=0;
+ return {sessions,tickets,events,async rate(){return ++attempts<=8},async login(v){if(v.step<=last)return false;last=v.step;sessions.set(v.tokenHash,v);history.push({actor:v.email,observed_at:v.now});return true},async session(h,e,v,now){const s=sessions.get(h);return !!s&&s.email===e&&s.version===v&&s.expires>now},async logout(h){sessions.delete(h)},async log(...args){events.push(args)},async snapshots(app,source){return [...snapshots.values()].filter(s=>(!app||s.app===app)&&(!source||s.source===source))},async import(app,rows,actor,at){snapshots.set(app+'imported',{app,source:'imported',records:rows,captured_at:at})},async ticket(hash,app,actor,now){for(const [h,v] of tickets)if(v.app===app&&v.actor===actor)tickets.delete(h);tickets.set(hash,{app,actor,expires:now+300000})},async ingest(hash,app,rows,now){const t=tickets.get(hash);if(!t||t.app!==app||t.used||t.expires<=now)return false;t.used=true;snapshots.set(app+'live',{app,source:'live',records:rows,captured_at:now});return true},async audit(){return {events,sessions:history}}}
+}
+async function login(store,e=env){const r=await handleIam(req('/api/login',{body:{email,password,code:code()}}),e,store);assert.equal(r.status,200);const header=r.headers.get('set-cookie');assert.match(header,/Secure; HttpOnly; SameSite=Strict/);return header.split(';')[0]}
+test('baseline 8/285/17/264/21',()=>{assert.equal(APPS.length,8);for(const [k,n] of Object.entries({total:285,admins:17,active:264,inactive:21}))assert.equal(APPS.reduce((a,x)=>a+x[k],0),n)});
+test('scrypt passwords validated, wrong password denied, RFC 6238 SHA-1 test vector',async()=>{assert.equal(await verifyPassword(password,env.IAM_PASSWORD_HASH),true);assert.equal(await verifyPassword('wrong',env.IAM_PASSWORD_HASH),false);assert.equal(totp(secret,1),'287082');assert.equal(matchTotp(secret,'287082',59000),1);assert.equal(matchTotp(secret,'notcode',59000),null)});
+test('no public registry, MFA login, replay, rotation, logout, origin checks',async()=>{
+ const s=memory();
+ assert.equal((await handleIam(req('/api/dashboard'),env,s)).status,401);
+ assert.equal((await handleIam(req('/api/dashboard'),{...env,IAM_ENABLED:'false'},s)).status,503);
+ assert.equal((await handleIam(req('/api/login',{body:{email,password,code:code()},headers:{Origin:'https://evil.test'}}),env,s)).status,403);
+ assert.equal((await handleIam(req('/api/login',{body:{email,password:'wrong',code:code()}}),env,s)).status,403);
+ assert.equal((await handleIam(req('/api/login',{body:{email,password,code:'invalid'}}),env,s)).status,403);
+ const cookie=await login(s);
+ assert.equal(s.sessions.has(cookie.slice(COOKIE.length+1)),false);assert.equal(s.sessions.has(digest(cookie.slice(COOKIE.length+1))),true);
+ const r=await handleIam(req('/api/dashboard',{cookie}),env,s);assert.equal(r.status,200);assert.ok((await r.json()).apps.every(a=>a.mutations.every(m=>!m.enabled)));
+ assert.equal((await handleIam(req('/api/login',{body:{email,password,code:code()}}),env,s)).status,403);
+ assert.equal((await handleIam(req('/api/dashboard',{cookie}),{...env,IAM_TOTP_SECRET:base32(Buffer.alloc(20,7))},s)).status,401);
+ assert.equal((await handleIam(req('/api/logout',{body:{},cookie,headers:{Origin:'https://evil.test'}}),env,s)).status,403);
+ assert.equal((await handleIam(req('/api/logout',{body:{},cookie}),env,s)).status,200);
+ assert.equal((await handleIam(req('/api/dashboard',{cookie}),env,s)).status,401);
+});
+test('persisted rate guard applied before scrypt and MFA; disabled configuration never authenticates',async()=>{const s=memory();s.rate=async()=>false;assert.equal((await handleIam(req('/api/login',{body:{email,password,code:code()}}),env,s)).status,429);assert.equal(s.sessions.size,0)});
+test('registry and source sync: privilege, origin, source binding, replay, import separation and mutation denied',async()=>{
+ const s=memory(),cookie=await login(s),post=(p,b,h={})=>req(p,{cookie,body:b,headers:h});
+ assert.equal((await handleIam(post('/api/import',{app:'school',accounts:[acct]},{Origin:'https://evil.test'}),env,s)).status,403);
+ assert.equal((await handleIam(post('/api/import',{app:'school',accounts:[acct]}),env,s)).status,200);
+ assert.equal((await handleIam(post('/api/ticket',{app:'fleet'}),env,s)).status,409);
+ const resp=await handleIam(post('/api/ticket',{app:'school'}),env,s),{ticket}=await resp.json();assert.equal(resp.status,200);
+ // Construct server-side request without Origin; explicit Origin remains rejected.
+ const relay=(app,key,body,extra={})=>new Request(origin+'/iam/ingest/'+app,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,...extra},body:JSON.stringify(body)});
+ const body={ticket,accounts:[{...acct,username:'live@example.test'}]};
+ for(const [app,key,extra,status] of [['school','wrong',{},403],['school',env.SYNC_SCHOOL_KEY,{Origin:origin},403],['po',env.SYNC_PO_KEY,{},409]])assert.equal((await handleIam(relay(app,key,body,extra),env,s)).status,status);
+ assert.equal((await handleIam(relay('school',env.SYNC_SCHOOL_KEY,body),env,s)).status,200);
+ assert.equal((await handleIam(relay('school',env.SYNC_SCHOOL_KEY,body),env,s)).status,409);
+ assert.equal((await (await handleIam(req('/api/registry?app=school&source=imported',{cookie}),env,s)).json()).rows[0].username,acct.username);
+ assert.equal((await (await handleIam(req('/api/registry?app=school&source=live',{cookie}),env,s)).json()).rows[0].username,'live@example.test');
+ assert.equal((await handleIam(post('/api/users/reset-password',{}),env,s)).status,404);
+ const x=await handleIam(req('/api/export.xlsx?source=live',{cookie}),env,s);assert.equal(x.status,200);assert.equal(x.headers.get('cache-control'),'no-store, private');
+ assert.ok(!JSON.stringify([...s.tickets]).includes(ticket));
+});
+test('allowlisted roster only and duplicate rejection',()=>{assert.equal(summarize(normalizeRows([acct],true)).admins,1);for(const v of [{...acct,password:'x'},{...acct,token:'x'},{...acct,username:''},{...acct,active:null}])assert.throws(()=>normalizeRows([v],true));assert.throws(()=>normalizeRows([acct,acct],true))});
+test('bounded JSON body; static login and protected app script',async()=>{await assert.rejects(readJson(new Request(origin,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"x":"'+('a'.repeat(1000))+'"}'}),100),/too large/);const s=memory();const r=await handleIam(req('/'),env,s);assert.match(await r.text(),/Secure sign-in/);assert.equal((await handleIam(req('/app.js'),env,s)).status,401)});
+test('SQL uses isolated schema, transactional ticket + snapshot, MFA replay conditional',async()=>{
+ const calls=[];const c={query:async(sql,args)=>{calls.push(sql);return {rows:sql.startsWith('UPDATE hasani_iam.sync_tickets')?[{actor:email}]:[],rowCount:1}},release(){}};const db={connect:async()=>c,query:c.query};const store=createStore(db);
+ assert.equal(await store.ingest('hash','school',[acct],Date.now(),{}),true);assert.equal(calls[0],'BEGIN');assert.equal(calls.at(-1),'COMMIT');assert.ok(calls.some(x=>x.includes('used_at IS NULL')));assert.ok(calls.some(x=>x.startsWith('INSERT INTO hasani_iam.snapshots')));
+ calls.length=0;assert.equal(await store.login({email,version:'v',step:1,tokenHash:'h',now:1,expires:2}),true);assert.ok(calls.some(x=>x.includes('mfa_replay.last_step<excluded.last_step')));assert.equal(calls.at(-1),'COMMIT');
+ const schema=readFileSync(new URL('../migrations/0001_registry.sql',import.meta.url),'utf8');assert.ok(!/ALTER TABLE|DROP TABLE|public\./i.test(schema));
+});
+test('Excel literal cells cannot become formulas',()=>{const output=Buffer.from(excel([['=1+2','<script>']]));assert.equal(output.readUInt32LE(0),0x04034b50);assert.ok(output.includes(Buffer.from('t="inlineStr"')));assert.ok(output.includes(Buffer.from('&lt;script&gt;')));assert.ok(!output.includes(Buffer.from('<f>')))});
+test('Render mount remains isolated, disabled or wrong host does not initialize database',async()=>{
+ const {installIam}=await import('../src/render.mjs');let handler,queries=0;
+ const app={use(path,fn){assert.equal(path,'/iam');handler=fn}},pool={async query(sql){queries++;assert.match(sql,/CREATE SCHEMA IF NOT EXISTS hasani_iam/);return {rows:[]}}};
+ const call=async(host,settings)=>{
+  installIam(app,pool,settings);let status=200,body,headers={};
+  const response={status(v){status=v;return this},set(k,v){headers[k]=v;return this},send(v){body=v;return this},end(v){body=v;return this}};
+  await handler({headers:{host},path:'/',originalUrl:'/iam/',url:'/',method:'GET'},response);
+  return {status,body:String(body),headers};
+ };
+ assert.equal((await call('evil.example',env)).status,403);
+ assert.equal((await call('hasani-workspace-api.onrender.com',{...env,IAM_ENABLED:'false'})).status,503);
+ assert.equal(queries,0);
+ const ready=await call('hasani-workspace-api.onrender.com',env);assert.equal(ready.status,200);assert.match(ready.body,/Secure sign-in/);assert.equal(queries,1);
+});
