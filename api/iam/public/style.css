@@ -14,3 +14,6 @@
 @keyframes iam-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:800px){.login-body .login-wrap{grid-template-columns:1fr}.login-body .login-hero{min-height:auto;padding:24px}.login-hero .hero-copy,.login-hero .hero-foot{display:none}.login-body .login-panel{padding:36px 24px;align-items:start}.login-body .login-card{max-width:440px}}
 @media(prefers-reduced-motion:reduce){.login-body .login-card{animation:none}.login-card input,.login-card #signin{transition:none}}
+
+/* Group identity and Malaysia clock */
+.login-hero .hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;position:relative;z-index:1}.login-hero .group-brand{flex-direction:column;align-items:flex-start;gap:10px}.group-brand img{display:block;width:clamp(145px,16vw,230px);height:auto;background:white;padding:8px;border-radius:6px}.iam-clock{text-align:right;white-space:nowrap;color:#e4b86c}.iam-clock small,.iam-clock span{display:block;font-size:11px;color:#b8c8d8}.iam-clock time{display:block;font:600 clamp(22px,2.4vw,34px)/1.4 Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em}.login-hero .hero-copy{margin:36px 0}@media(max-width:480px){.login-hero .hero-top{gap:8px}.group-brand img{width:135px}.iam-clock time{font-size:20px}.iam-clock span{font-size:10px}}
