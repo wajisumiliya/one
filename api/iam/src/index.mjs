@@ -5,7 +5,7 @@ import {normalizeRows,summarize} from './registry.mjs';
 import {excel} from './xlsx.mjs';
 const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:safeHeaders({'Content-Type':'application/json; charset=utf-8',...extra})});
 const configured=(env,app)=>Boolean(app.connector&&typeof env['SYNC_'+app.connector+'_KEY']==='string'&&env['SYNC_'+app.connector+'_KEY'].length>=32);
-const assetMap={'login.html':'text/html; charset=utf-8','index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','login.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8'};
+const assetMap={'login.html':'text/html; charset=utf-8','index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','login.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','Logo.jpeg':'image/jpeg'};
 async function asset(name){return new Response(await readFile(new URL('../public/'+name,import.meta.url)),{headers:safeHeaders({'Content-Type':assetMap[name]})})}
 async function ingress(req,env,store,app){
  if(req.method!=='POST')throw new HttpError(405,'Method not allowed');
@@ -60,7 +60,7 @@ async function handle(req,env,store){
   }
   return json({ok:true},200,{'Set-Cookie':sessionCookie(raw)});
  }
- if(method==='GET'&&['/style.css','/login.js'].includes(path))return asset(path.slice(1));
+ if(method==='GET'&&['/style.css','/login.js','/Logo.jpeg'].includes(path))return asset(path.slice(1));
  const raw=cookieValue(req),ref=raw?digest(raw):null;
  const authenticated=ref&&await store.session(ref,cfg.email,cfg.version,Date.now());
  if(method==='GET'&&(path==='/'||path==='/index.html'||path==='/login'))return asset(authenticated?'index.html':'login.html');
