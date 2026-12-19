@@ -1,0 +1,7 @@
+wrangler.toml
+.dev.vars*
+.wrangler/
+node_modules/
+*.xlsx
+*.csv
+*.pdf

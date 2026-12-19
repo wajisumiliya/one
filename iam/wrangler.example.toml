@@ -1,0 +1,23 @@
+name = "hasani-one-iam"
+main = "src/index.mjs"
+compatibility_date = "2026-12-19"
+workers_dev = false
+preview_urls = false
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+[observability]
+enabled = false
+[vars]
+IAM_ORIGIN = "https://iam.hasanione.com"
+ACCESS_ISSUER = "https://REPLACE.cloudflareaccess.com"
+ACCESS_AUD = "REPLACE"
+[[routes]]
+pattern = "iam.hasanione.com"
+custom_domain = true
+[[d1_databases]]
+binding = "IAM"
+database_name = "hasani-one-iam"
+database_id = "REPLACE"
+migrations_dir = "migrations"

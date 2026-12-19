@@ -1,0 +1,43 @@
+const $=id=>document.getElementById(id);
+let data=null,rows=[],current='overview',presence={apps:[]};
+const displayTime=t=>t?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(new Date(t)):'—';
+const status=(text,kind='')=>{const el=document.createElement('span');el.className='badge '+kind;el.textContent=text;return el};
+const el=(tag,value,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e};
+const btn=(name,handler)=>{const b=el('button',name,'secondary');b.addEventListener('click',handler);return b};
+const link=(name,url)=>{const a=el('a',name,'secondary');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
+function message(t){$('message').textContent=t}
+async function api(path,body){const r=await fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+function appendRow(body,values){const tr=el('tr');for(const v of values){const td=el('td');if(v instanceof Node)td.append(v);else td.textContent=v??'—';tr.append(td)}body.append(tr)}
+function empty(body,cols,desc){const tr=el('tr'),td=el('td',desc,'empty');td.colSpan=cols;tr.append(td);body.append(tr)}
+function appName(id){return data?.apps.find(a=>a.id===id)?.name||id||'—'}
+function renderOverview(){
+ const a=data.apps,totals=[['Applications',a.length],['Registered accounts',a.reduce((n,x)=>n+x.total,0)],['Administrators',a.reduce((n,x)=>n+x.admins,0)],['Active accounts',a.reduce((n,x)=>n+x.active,0)],['Inactive accounts',a.reduce((n,x)=>n+x.inactive,0)]];
+ $('metrics').replaceChildren(...totals.map(([label,value])=>{const box=el('div',undefined,'metric');box.append(el('small',label),el('strong',value));return box}));
+ $('apps').replaceChildren();for(const app of a){
+  const name=el('div');name.append(el('strong',app.name),el('small',app.reason));
+  const actual=app.sources.find(x=>x.source==='live'),live=el('div');
+  if(actual){const stale=Date.now()-actual.captured_at>86400000;live.append(status(stale?'Stale snapshot':'Live snapshot',stale?'stale':'live'),el('small',actual.total+' accounts · '+displayTime(actual.captured_at)))}
+  else live.append(status(app.configured?'Awaiting sync':'Not verified'));
+  const p=presence.apps.find(x=>x.app===app.id),online=p?.online??'—';
+  const actions=el('div');actions.append(link('Open app ↗',app.url),btn('Registry',()=>{select('registry');$('application').value=app.id;void loadRegistry()}));if(app.configured)actions.append(btn('Sync roster',()=>void sync(app)));
+  appendRow($('apps'),[name,app.total,app.admins,app.active+' / '+app.inactive,live,online,actions]);
+ }
+ const names=['Create users','Edit users','Password reset','Activate accounts','Deactivate accounts','Role changes','Branch changes','Session revocation'];
+ $('capabilities').replaceChildren(...names.map(n=>{const d=el('div',undefined,'capability');d.append(el('strong',n),el('span','Locked'));return d}));
+}
+async function sync(app){try{const result=await api('/api/ticket',{app:app.id});$('sync-code').value=result.ticket;$('sync-text').textContent=app.name+' · read-only, source administrator authorization required.';$('open-app').href=app.url;$('sync-dialog').showModal()}catch(e){message(e.message)}}
+$('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('sync-code').value);message('Sync code copied; do not share it.')}catch{message('Select and copy the code manually.')}});
+$('sync-dialog').addEventListener('close',()=>{$('sync-code').value='';void refresh()});
+function options(select,items){const value=select.value;select.replaceChildren(...items.map(([id,label])=>{const o=el('option',label);o.value=id;return o}));if(items.some(x=>x[0]===value))select.value=value}
+async function refresh(){try{message('Refreshing IAM registry…');data=await api('/api/dashboard');$('identity').textContent=data.identity;options($('application'),[['','All applications'],...data.apps.map(a=>[a.id,a.name])]);options($('import-app'),data.apps.map(a=>[a.id,a.name]));renderOverview();presence=await api('/api/presence');renderOverview();if(current==='registry')await loadRegistry();if(current==='audit')await audit();message('Registry refreshed · '+displayTime(Date.now()))}catch(e){message(e.message)}}
+async function loadRegistry(){try{rows=[];renderRegistry();const source=$('source').value,app=$('application').value;const result=await api('/api/registry?source='+encodeURIComponent(source)+'&app='+encodeURIComponent(app));rows=result.rows;options($('role'),[['','All roles'],...[...new Set(rows.map(r=>r.role))].sort().map(r=>[r,r])]);$('download').href='/api/export.xlsx?source='+source;renderRegistry()}catch(e){message(e.message)}}
+function renderRegistry(){const q=$('search').value.toLowerCase(),role=$('role').value,st=$('status').value;const filtered=rows.filter(r=>(!role||r.role===role)&&(!st||st===(r.active===null?'unknown':r.active?'active':'inactive'))&&[r.username,r.name,r.branch].some(v=>v.toLowerCase().includes(q)));$('accounts').replaceChildren();$('registry-summary').textContent=filtered.length+' displayed of '+rows.length+' '+($('source').value==='live'?'live snapshot':'imported')+' records. Missing names and counts are not treated as verified accounts.';if(!filtered.length)empty($('accounts'),7,'No records for this source and filter.');const grouped=new Map();for(const r of filtered){for(const b of new Set((r.branch||'Unassigned / unknown').split(';').map(x=>x.trim()).filter(Boolean))){const k=r.application+'\x1f'+b;if(!grouped.has(k))grouped.set(k,{app:r.application,branch:b,total:0,active:0,inactive:0,unknown:0});const g=grouped.get(k);g.total++;g[r.active===null?'unknown':r.active?'active':'inactive']++}}$('branch-counts').replaceChildren();if(!grouped.size)empty($('branch-counts'),6,'No branch assignments in selected records.');for(const g of grouped.values())appendRow($('branch-counts'),[appName(g.app),g.branch,g.total,g.active,g.inactive,g.unknown]);for(const r of filtered)appendRow($('accounts'),[appName(r.application),r.username||'Unverified',r.name||'—',r.role,r.branch||'—',status(r.active===null?'Unknown':r.active?'Active':'Inactive',r.active?'live':''),displayTime(r.observed_at)])}
+async function audit(){try{const a=await api('/api/audit');$('events').replaceChildren();$('sessions').replaceChildren();if(!a.events.length)empty($('events'),5,'No registry events yet.');for(const r of a.events)appendRow($('events'),[displayTime(r.at),r.actor,r.operation,appName(r.app),r.detail]);for(const r of a.sessions)appendRow($('sessions'),[displayTime(r.observed_at),r.actor])}catch(e){message(e.message)}}
+function select(tab){current=tab;for(const v of document.querySelectorAll('.view'))v.hidden=v.id!==tab;for(const b of document.querySelectorAll('[data-tab]')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(tab==='registry')void loadRegistry();if(tab==='audit')void audit()}
+for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>select(b.dataset.tab));
+for(const id of ['application','source'])$(id).addEventListener('change',loadRegistry);
+for(const id of ['search','status','role'])$(id).addEventListener('input',renderRegistry);
+$('refresh').addEventListener('click',refresh);
+for(const id of ['print','print-registry'])$(id).addEventListener('click',async()=>{try{await api('/api/report',{});window.print()}catch(e){message(e.message)}});
+$('import').addEventListener('click',async()=>{try{const f=$('import-file').files[0];if(!f||f.size>1000000)throw Error('Choose a JSON file under 1 MB.');const accounts=JSON.parse(await f.text()),app=$('import-app').value;if(!confirm('Replace the imported snapshot for '+appName(app)+'? Live data will not change.'))return;await api('/api/import',{app,accounts});$('import-file').value='';message('Imported audit snapshot saved.');await refresh()}catch(e){message(e.message)}});
+void refresh();
