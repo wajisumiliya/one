@@ -1,2 +1,39 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hasani One IAM | Secure sign-in</title><link rel="stylesheet" href="/iam/style.css"><script src="/iam/login.js" defer></script></head>
-<body class="login-body"><main class="login-wrap"><section class="login-card"><div class="brand"><span class="monogram">H</span><div><strong>HASANI ONE</strong><small>Identity &amp; Access</small></div></div><p class="eyebrow">SUPER ADMIN WORKSPACE</p><h1>Secure sign-in</h1><p class="login-intro">Use your dedicated IAM credentials and a current authenticator code.</p><form id="login-form"><label>Administrator email<input id="email" type="email" autocomplete="username" required maxlength="254"></label><label>IAM password<input id="password" type="password" autocomplete="current-password" required maxlength="512"></label><label>Authenticator code<input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button id="signin" class="primary" type="submit">Sign in securely</button></form><p id="login-status" role="status" aria-live="polite"></p><p class="muted">Existing application accounts and passwords are separate.</p><a href="https://www.hasanione.com/">Return to Hasani One ↗</a></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hasani One IAM | Secure sign-in</title>
+<link rel="stylesheet" href="/iam/style.css">
+<script src="/iam/login.js" defer></script>
+</head>
+<body class="login-body">
+<main class="login-wrap">
+<section class="login-hero" aria-label="Hasani One identity and access management">
+<div class="brand"><span class="monogram">H</span><div><strong>HASANI ONE</strong><small>Identity &amp; Access</small></div></div>
+<div class="hero-copy">
+<svg class="hero-mark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="57" stroke="currentColor" opacity=".25"/><circle cx="60" cy="60" r="47" stroke="currentColor" opacity=".4" stroke-dasharray="3 5"/><path d="M60 24 90 36v23c0 20-12 32-30 40-18-8-30-20-30-40V36z" stroke="currentColor" stroke-width="2"/><rect x="46" y="53" width="28" height="23" rx="4" stroke="currentColor" stroke-width="2"/><path d="M51 53v-7a9 9 0 0 1 18 0v7m-9 9v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+<p class="eyebrow">ENTERPRISE ADMINISTRATION</p>
+<h2>Identity &amp;<br>Access Management</h2>
+<p>A dedicated workspace for managing application identities and access visibility across Hasani One.</p>
+</div>
+<div class="hero-foot">HASANI ONE &nbsp; / &nbsp; ADMINISTRATION PORTAL</div>
+</section>
+<section class="login-panel">
+<div class="login-card">
+<p class="eyebrow">SUPER ADMIN WORKSPACE</p>
+<h1>Secure sign-in</h1>
+<p class="login-intro">Use your dedicated IAM credentials and a current authenticator code.</p>
+<form id="login-form">
+<label for="email">Administrator email<input id="email" type="email" autocomplete="username" required maxlength="254" placeholder="Enter administrator email"></label>
+<label for="password">IAM password<input id="password" type="password" autocomplete="current-password" required maxlength="512" placeholder="Enter password"></label>
+<label for="code">Authenticator code<input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code"></label>
+<button id="signin" class="primary" type="submit">Sign in securely</button>
+</form>
+<p id="login-status" role="status" aria-live="polite"></p>
+<div class="login-note"><p class="muted">Existing application accounts and passwords are separate.</p><a href="https://www.hasanione.com/">Return to Hasani One ↗</a></div>
+</div>
+</section>
+</main>
+</body>
+</html>
