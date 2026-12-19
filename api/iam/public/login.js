@@ -9,3 +9,9 @@ $('login-form').addEventListener('submit',async e=>{
  }catch(e){$('login-status').textContent=e.message;$('password').value='';$('code').value=''}
  finally{$('signin').disabled=false}
 });
+
+// Display-only Malaysia clock; independent of authentication.
+const clockTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const clockDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+function updateClock(){const now=new Date();if($('iam-time')){$('iam-time').textContent=clockTime.format(now);$('iam-time').dateTime=now.toISOString();$('iam-date').textContent=clockDate.format(now)}}
+updateClock();setInterval(updateClock,1000);
