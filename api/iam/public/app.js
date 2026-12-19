@@ -47,3 +47,9 @@ $('import').addEventListener('click',async()=>{try{const f=$('import-file').file
 void refresh();
 
 $('logout').addEventListener('click',async()=>{try{await api('/api/logout',{});location.replace('/iam/')}catch(e){message(e.message)}});
+
+// Display-only clock, independent of registry and session operations.
+const workspaceTimeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const workspaceDateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+function updateWorkspaceClock(){const now=new Date(),clock=$('workspace-time');if(clock){clock.textContent=workspaceTimeFormat.format(now);clock.dateTime=now.toISOString();$('workspace-date').textContent=workspaceDateFormat.format(now)}}
+updateWorkspaceClock();setInterval(updateWorkspaceClock,1000);
