@@ -70,7 +70,7 @@ async function handle(req,env,store){
  if(path==='/api/dashboard'&&method==='GET')return json({...await dashboard(env,store),identity:actor});
  if(path==='/api/presence'&&method==='GET')return json(await presence());
  if(path==='/api/registry'&&method==='GET'){
-  const app=url.searchParams.get('app'),source=url.searchParams.get('source');
+  const app=url.searchParams.get('app')||null,source=url.searchParams.get('source');
   if(app&&!appById(app)||!['live','imported'].includes(source))throw new HttpError(400,'Invalid filters');
   await store.log(actor,'registry_read',app,source);
   return json({rows:await records(store,app,source)});
@@ -91,8 +91,8 @@ async function handle(req,env,store){
  }
  if(path==='/api/audit'&&method==='GET')return json(await store.audit());
  if(path==='/api/export.xlsx'&&method==='GET'){
-  const source=url.searchParams.get('source');if(!['live','imported'].includes(source))throw new HttpError(400,'Select source');
-  const rows=await records(store,null,source);await store.log(actor,'xlsx_export',null,source);
+  const source=url.searchParams.get('source'),app=url.searchParams.get('app')||null;if(!['live','imported'].includes(source)||app&&!appById(app))throw new HttpError(400,'Invalid filters');
+  const rows=await records(store,app,source);await store.log(actor,'xlsx_export',app,source);
   return new Response(excel([['Application','Source','Observed (UTC)','Username','Name','Role','Branch / scope','Status'],...rows.map(r=>[r.application,r.source,r.observed_at,r.username,r.name,r.role,r.branch,r.active===null?'Unknown':r.active?'Active':'Inactive'])]),{headers:safeHeaders({'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="Hasani_One_IAM_'+source+'.xlsx"'})});
  }
  if(path==='/api/report'&&method==='POST'){await store.log(actor,'print_report',null,'Dashboard print requested');return json({ok:true})}

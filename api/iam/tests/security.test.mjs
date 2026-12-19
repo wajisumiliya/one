@@ -80,3 +80,14 @@ test('Render mount remains isolated, disabled or wrong host does not initialize 
  assert.equal(queries,0);
  const ready=await call('hasani-workspace-api.onrender.com',env);assert.equal(ready.status,200);assert.match(ready.body,/Secure sign-in/);assert.equal(queries,1);
 });
+
+test('All applications uses SQL null rather than empty text, and selected exports use app filter',async()=>{
+ const s=memory(),cookie=await login(s),calls=[];const original=s.snapshots;
+ s.snapshots=async(app,source)=>{calls.push([app,source]);return original(app,source)};
+ await s.import('school',[acct],email,Date.now());await s.import('payroll',[{...acct,username:'payroll@example.test'}],email,Date.now());
+ const res=await handleIam(req('/api/registry?app=&source=imported',{cookie}),env,s);
+ assert.equal(res.status,200);assert.equal((await res.json()).rows.length,2);assert.deepEqual(calls.at(-1),[null,'imported']);
+ const x=await handleIam(req('/api/export.xlsx?source=imported&app=school',{cookie}),env,s);
+ assert.equal(x.status,200);assert.deepEqual(calls.at(-1),['school','imported']);assert.ok(!Buffer.from(await x.arrayBuffer()).includes(Buffer.from('payroll@example.test')));
+ assert.equal((await handleIam(req('/api/export.xlsx?source=imported&app=unknown',{cookie}),env,s)).status,400);
+});
