@@ -91,3 +91,25 @@ test('All applications uses SQL null rather than empty text, and selected export
  assert.equal(x.status,200);assert.deepEqual(calls.at(-1),['school','imported']);assert.ok(!Buffer.from(await x.arrayBuffer()).includes(Buffer.from('payroll@example.test')));
  assert.equal((await handleIam(req('/api/export.xlsx?source=imported&app=unknown',{cookie}),env,s)).status,400);
 });
+
+test('management source navigation is authenticated, origin checked, allowlisted and audited without mutation',async()=>{
+ const s=memory(),body={app:'school',action:'create'};
+ assert.equal((await handleIam(req('/api/management/launch',{body}),env,s)).status,401);
+ const cookie=await login(s),post=(body,headers={})=>handleIam(req('/api/management/launch',{cookie,body,headers}),env,s);
+ assert.equal((await post(body,{Origin:'https://evil.test'})).status,403);
+ assert.equal((await post({...body,url:'https://evil.test'})).status,400);
+ assert.equal((await post({...body,password:'test'})).status,400);
+ assert.equal((await post({app:'school',action:'role'})).status,409);
+ assert.equal((await post({app:'order',action:'create'})).status,409);
+ assert.equal((await post({app:'__proto__',action:'create'})).status,409);
+ const response=await post(body);assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{url:APPS.find(a=>a.id==='school').url});
+ assert.deepEqual(s.events.at(-1),[email,'management_source_launch','school','create · navigation only; no account changed']);
+ assert.equal((await s.snapshots()).length,0);
+ const orig=s.log;s.log=async()=>{throw Error('Audit unavailable')};assert.equal((await post(body)).status,503);s.log=orig;
+ const dashboard=await (await handleIam(req('/api/dashboard',{cookie}),env,s)).json();
+ assert.equal(dashboard.apps.length,8);
+ for(const app of dashboard.apps){assert.equal(app.management.operations.length,8);assert.ok(app.management.operations.every(o=>o.centralEnabled===false));assert.ok(app.mutations.every(o=>!o.enabled))}
+ assert.equal(dashboard.apps.find(a=>a.id==='school').management.operations.find(o=>o.action==='create').sourceAvailable,true);
+ assert.equal(dashboard.apps.find(a=>a.id==='quotation').management.operations.every(o=>!o.sourceAvailable),true);
+});

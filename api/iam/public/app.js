@@ -26,8 +26,30 @@ function renderOverview(){
   const actions=el('div');actions.append(link('Open app ↗',app.url),btn('Registry',()=>{select('registry');$('application').value=app.id;void loadRegistry()}));if(app.configured)actions.append(btn('Sync roster',()=>void sync(app)));
   appendRow($('apps'),[name,app.total,app.admins,app.active+' / '+app.inactive,historical,live,online,actions]);
  }
- const names=['Create users','Edit users','Password reset','Activate accounts','Deactivate accounts','Role changes','Branch changes','Session revocation'];
- $('capabilities').replaceChildren(...names.map(n=>{const d=el('div',undefined,'capability');d.append(el('strong',n),el('span','Locked'));return d}));
+ const labels={create:'Create users',edit:'Edit users','reset-password':'Reset password',activate:'Activate',deactivate:'Deactivate',role:'Change role',branch:'Branch access','revoke-session':'Revoke sessions'};
+ $('capabilities').replaceChildren(...a.map(app=>{
+  const card=el('article',undefined,'management-card'),heading=el('div',undefined,'management-head');
+  heading.append(el('strong',app.name),status(app.management?.sourceReview==='source-code-reviewed'?'Source reviewed':'Unverified',app.management?.sourceReview==='source-code-reviewed'?'live':'stale'));
+  card.append(heading,el('small',app.management?.role||'Not verified','management-role'),el('p',app.management?.scope||'No verified source handler.','muted'));
+  const options=el('div',undefined,'management-operations');
+  for(const [action,label] of Object.entries(labels)){
+   const support=app.management?.operations?.find(o=>o.action===action)?.sourceAvailable===true;
+   const item=support?btn(label+' ↗',()=>void launchManagement(app,action)):el('button',label+' · Locked','secondary');
+   if(!support)item.disabled=true;
+   item.title=support?'Open source application; sign in with its existing administrator account':'Source operation not verified';
+   options.append(item);
+  }
+  card.append(options);return card;
+ }));
+
+}
+async function launchManagement(app,action){
+ if(!confirm('Open '+app.name+' to manage this account operation? Sign in using that application’s authorized administrator account. IAM will log navigation only.'))return;
+ try{
+  const result=await api('/api/management/launch',{app:app.id,action});
+  if(result.url!==app.url)throw Error('Management destination could not be verified.');
+  location.assign(result.url);
+ }catch(e){message(e.message)}
 }
 async function sync(app){try{const result=await api('/api/ticket',{app:app.id});$('sync-code').value=result.ticket;$('sync-text').textContent=app.name+' · read-only, source administrator authorization required.';$('open-app').href=app.url;$('sync-dialog').showModal()}catch(e){message(e.message)}}
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('sync-code').value);message('Sync code copied; do not share it.')}catch{message('Select and copy the code manually.')}});

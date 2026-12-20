@@ -3,6 +3,7 @@ import {APPS,BASELINE_DATE,appById,actions} from './catalog.mjs';
 import {HttpError,digest,ticket,validTicket,equalSecret,authConfig,verifyPassword,matchTotp,cookieValue,sessionCookie,readJson,sameOrigin,safeHeaders} from './security.mjs';
 import {normalizeRows,summarize} from './registry.mjs';
 import {excel} from './xlsx.mjs';
+import {managementCapabilities,canLaunchManagement} from './management.mjs';
 const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:safeHeaders({'Content-Type':'application/json; charset=utf-8',...extra})});
 const configured=(env,app)=>Boolean(app.connector&&typeof env['SYNC_'+app.connector+'_KEY']==='string'&&env['SYNC_'+app.connector+'_KEY'].length>=32);
 const assetMap={'login.html':'text/html; charset=utf-8','index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','login.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','Logo.jpeg':'image/jpeg'};
@@ -23,7 +24,7 @@ async function ingress(req,env,store,app){
 }
 async function dashboard(env,store){
  const saved=await store.snapshots();
- return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),mutations:actions.map(action=>({action,enabled:false}))}))};
+ return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:managementCapabilities(app.id),mutations:actions.map(action=>({action,enabled:false}))}))};
 }
 async function presence(){
  try{
@@ -69,6 +70,15 @@ async function handle(req,env,store){
  if(path==='/api/logout'&&method==='POST'){await store.logout(ref,actor,Date.now());return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)})}
  if(path==='/api/dashboard'&&method==='GET')return json({...await dashboard(env,store),identity:actor});
  if(path==='/api/presence'&&method==='GET')return json(await presence());
+ // Navigation only: the source app must authenticate and authorize its own operations.
+ if(path==='/api/management/launch'&&method==='POST'){
+  const body=await readJson(req,512);
+  if(!body||Object.keys(body).sort().join(',')!=='action,app'||typeof body.app!=='string'||typeof body.action!=='string')throw new HttpError(400,'Invalid management request');
+  const app=appById(body.app);
+  if(!app||!canLaunchManagement(app.id,body.action))throw new HttpError(409,'Source operation not verified');
+  await store.log(actor,'management_source_launch',app.id,body.action+' · navigation only; no account changed');
+  return json({url:app.url});
+ }
  if(path==='/api/registry'&&method==='GET'){
   const app=url.searchParams.get('app')||null,source=url.searchParams.get('source');
   if(app&&!appById(app)||!['live','imported'].includes(source))throw new HttpError(400,'Invalid filters');
