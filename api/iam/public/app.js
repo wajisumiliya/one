@@ -29,7 +29,7 @@ function renderOverview(){
  const labels={create:'Create users',edit:'Edit users','reset-password':'Reset password',activate:'Activate',deactivate:'Deactivate',role:'Change role',branch:'Branch access','revoke-session':'Revoke sessions'};
  $('capabilities').replaceChildren(...a.map(app=>{
   const card=el('article',undefined,'management-card'),heading=el('div',undefined,'management-head');
-  heading.append(el('strong',app.name),status(app.management?.directConfigured?'Connector configured':'Direct connector pending',app.management?.directConfigured?'live':'stale'));
+  heading.append(el('strong',app.name),status(app.management?.directConfigured?'Connection check required':app.management?.sourceReview==='unverified'?'Source unverified':'Direct connector pending','stale'));
   card.append(heading,el('small',app.management?.role||'Not verified','management-role'),el('p',app.id==='school'?'Direct management of branch staff only. Existing administrator accounts and role changes are protected.':app.management?.scope||'No verified source handler.','muted'));
   const options=el('div',undefined,'management-operations');
   for(const [action,label] of Object.entries(labels)){
@@ -43,7 +43,7 @@ function renderOverview(){
  }));
 
 }
-let managementAction=null,managementAccounts=[],managementBusy=false;
+let managementAction=null,managementApp=null,managementAccounts=[],managementBusy=false,managementGeneration=0,managementReady=false;
 const managementFields=$('management-fields');
 function managementInput(label,id,type='text'){
  const l=el('label',label),i=el('input');i.id=id;i.type=type;i.required=true;i.maxLength=type==='password'?72:254;
@@ -52,32 +52,61 @@ function managementInput(label,id,type='text'){
 function managementSelect(label,id,items){
  const l=el('label',label),i=el('select');i.id=id;i.required=true;for(const [value,name] of items){const o=el('option',name);o.value=value;i.append(o)}l.append(i);managementFields.append(l);return i;
 }
+const nativeSource=()=>({username:$('source-username').value,password:$('source-password').value});
+function managementRequest(payload,code='',source){
+ return managementApp.id==='payroll'?api('/api/management/payroll',{app:managementApp.id,payload,code,source}):api('/api/management/execute',{app:managementApp.id,payload,code});
+}
+async function loadManagement(app,action,generation,source){
+ $('management-status').textContent='Checking source authorization…';
+ try{
+  const r=await managementRequest({action:'list'},'',source);
+  if(generation!==managementGeneration||!$('management-dialog').open)return;
+  managementAccounts=r.accounts;
+  let account;
+  if(action!=='create'){
+   if(!r.accounts.length)throw Error('No eligible accounts.');
+   account=managementSelect(app.id==='school'?'Staff account':'Administrator account','management-user',r.accounts.map(x=>[x.id,x.full_name+' · '+x.email]));
+  }
+  if(app.id==='payroll'&&action==='create')managementInput('New account username','management-username');
+  if(action==='create'||action==='edit'){const name=managementInput('Full name','management-name'),email=managementInput('Email','management-email','email');if(account){const fill=()=>{const x=managementAccounts.find(x=>x.id===account.value);name.value=x?.full_name||'';email.value=x?.email||''};account.addEventListener('change',fill);fill()}}
+  if(app.id==='school'&&(action==='create'||action==='branch')){
+   if(!r.branches.length)throw Error('No active branches available.');
+   managementSelect('Active branch','management-branch',r.branches.map(x=>[x.id,x.name]));
+  }
+  if(action==='create'||action==='reset-password'){const p=managementInput('New password','management-password','password');if(app.id==='payroll')p.minLength=16;}
+  managementReady=true;$('management-submit').disabled=false;
+  $('management-status').textContent=app.id==='payroll'?'Source verified. Re-enter your Payroll Super Admin password and a fresh IAM code to confirm.':'Source connection verified. Enter a fresh IAM code to confirm.';
+ }catch(e){if(generation===managementGeneration&&$('management-dialog').open)$('management-status').textContent=e.message}
+}
 async function openManagement(app,action){
  if(managementBusy||$('management-dialog').open)return;
- managementAction=action;managementFields.replaceChildren();$('management-code').value='';$('management-status').textContent='Loading source accounts…';
+ const generation=++managementGeneration;
+ managementApp=app;managementAction=action;managementReady=false;managementFields.replaceChildren();$('management-code').value='';
  $('management-title').textContent=app.name+' · '+action.replaceAll('-',' ');$('management-submit').disabled=true;$('management-dialog').showModal();
- try{
- const r=await api('/api/management/execute',{app:'school',code:'',payload:{action:'list'}});
- if(!$('management-dialog').open)return;
- managementAccounts=r.accounts;
- let account;
- if(action!=='create'){account=managementSelect('Staff account','management-user',r.accounts.map(x=>[x.id,x.full_name+' · '+x.email]));if(!r.accounts.length)throw Error('No eligible staff accounts.')}
- if(action==='create'||action==='edit'){const name=managementInput('Full name','management-name'),email=managementInput('Email','management-email','email');if(account){const fill=()=>{const x=managementAccounts.find(x=>x.id===account.value);name.value=x?.full_name||'';email.value=x?.email||''};account.addEventListener('change',fill);fill()}}
- if(action==='create'||action==='branch')managementSelect('Active branch','management-branch',r.branches.map(x=>[x.id,x.name]));
- if(action==='create'||action==='reset-password')managementInput('New password','management-password','password');
- $('management-status').textContent='';$('management-submit').disabled=false;
- }catch(e){$('management-status').textContent=e.message}
+ if(app.management.nativeSignIn){
+  const u=managementInput('Payroll Super Admin username','source-username');u.autocomplete='username';
+  const p=managementInput('Payroll Super Admin password','source-password','password');p.minLength=1;p.maxLength=512;p.autocomplete='current-password';
+  const check=btn('Verify source account',async()=>{
+   if(!u.reportValidity()||!p.reportValidity()||check.disabled)return;
+   const source=nativeSource();p.value='';check.disabled=true;
+   await loadManagement(app,action,generation,source);
+   if(generation===managementGeneration&&!managementReady)check.disabled=false;
+  });check.type='button';managementFields.append(check);
+  $('management-status').textContent='Sign in directly here with your existing Payroll Super Admin account. Credentials are not stored.';
+ }else await loadManagement(app,action,generation);
 }
 $('management-close').addEventListener('click',()=>{if(!managementBusy)$('management-dialog').close()});
 $('management-dialog').addEventListener('cancel',e=>{if(managementBusy)e.preventDefault()});
-$('management-dialog').addEventListener('close',()=>{managementFields.replaceChildren();$('management-code').value='';managementAccounts=[]});
+$('management-dialog').addEventListener('close',()=>{managementGeneration++;managementReady=false;managementFields.replaceChildren();$('management-code').value='';managementAccounts=[]});
 $('management-form').addEventListener('submit',async e=>{
- e.preventDefault();if(managementBusy)return;managementBusy=true;$('management-submit').disabled=true;$('management-close').disabled=true;
- const payload={action:managementAction};for(const [k,id] of Object.entries({user_id:'management-user',full_name:'management-name',email:'management-email',branch_id:'management-branch',password:'management-password'})){if($(id))payload[k]=$(id).value}
- const code=$('management-code').value;$('management-code').value='';if($('management-password'))$('management-password').value='';
- try{await api('/api/management/execute',{app:'school',payload,code});$('management-dialog').close();message('Source account change completed. Live roster requires its normal refresh.');}
- catch(e){$('management-status').textContent=e.message}
- finally{managementBusy=false;$('management-submit').disabled=false;$('management-close').disabled=false}
+ e.preventDefault();if(managementBusy||!managementReady||$('management-submit').disabled)return;
+ managementBusy=true;managementReady=false;$('management-submit').disabled=true;$('management-close').disabled=true;
+ const payload={action:managementAction};for(const [k,id] of Object.entries({username:'management-username',user_id:'management-user',full_name:'management-name',email:'management-email',branch_id:'management-branch',password:'management-password'})){if($(id))payload[k]=$(id).value}
+ const source=managementApp.management.nativeSignIn?nativeSource():undefined;
+ const code=$('management-code').value;$('management-code').value='';if($('management-password'))$('management-password').value='';if($('source-password'))$('source-password').value='';
+ try{await managementRequest(payload,code,source);$('management-dialog').close();message('Source account change completed. Live roster requires its normal refresh.');}
+ catch(e){$('management-status').textContent=e.message+' Close and reopen to refresh before another attempt.'}
+ finally{managementBusy=false;$('management-close').disabled=false}
 });
 async function sync(app){try{const result=await api('/api/ticket',{app:app.id});$('sync-code').value=result.ticket;$('sync-text').textContent=app.name+' · read-only, source administrator authorization required.';$('open-app').href=app.url;$('sync-dialog').showModal()}catch(e){message(e.message)}}
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('sync-code').value);message('Sync code copied; do not share it.')}catch{message('Select and copy the code manually.')}});

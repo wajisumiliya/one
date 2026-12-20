@@ -27,10 +27,10 @@ export async function executeManagement(req,env,store,cfg,sessionRef,fetcher=fet
  let response;
  try{response=await fetcher(endpoint,{method:'POST',headers:{Authorization:'Bearer '+env.IAM_MANAGEMENT_SCHOOL_KEY,'Content-Type':'application/json'},body:JSON.stringify({nonce,payload:p}),redirect:'error',signal:AbortSignal.timeout(15000)});}
  catch{await store.log(cfg.email,'management_outcome_unknown','school',action);throw new HttpError(502,'Source result unknown. Refresh account records before retrying.');}
- if(!response.ok){await store.log(cfg.email,'management_source_rejected','school',action+' · HTTP '+response.status);throw new HttpError(502,'Source rejected request. Check connection, permissions or account data; refresh before retrying.');}
+ if(!response.ok){await store.log(cfg.email,'management_source_rejected','school',action+' · HTTP '+response.status);const guidance={403:'Check matching management keys, delegated administrator and one-time claim authorization.',404:'Deploy the School Purchase management endpoint and verify the production route.',409:'Account or authorization state changed; refresh first.',429:'Source rate limit reached; wait before retrying.',503:'Check production management secret, administrator email, database binding and maintenance mode.'};throw new HttpError(502,'School Purchase rejected '+action+' (HTTP '+response.status+'). '+(guidance[response.status]||'Check source deployment and logs; refresh before retrying.'));}
  if(action==='list'){
   let r;try{r=await response.json()}catch{throw new HttpError(502,'Invalid source response')}
-  if(!Array.isArray(r.accounts)||!Array.isArray(r.branches))throw new HttpError(502,'Invalid source response');
+  if(!Array.isArray(r?.accounts)||!Array.isArray(r?.branches)||r.accounts.some(x=>!x||typeof x.id!=='string'||typeof x.full_name!=='string'||typeof x.email!=='string')||r.branches.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'))throw new HttpError(502,'Invalid source response');
   return {accounts:r.accounts.map(({id,full_name,email,branch_id,is_active})=>({id,full_name,email,branch_id,is_active})),branches:r.branches.map(({id,name})=>({id,name}))};
  }
  let outcome;try{outcome=await response.json()}catch{}

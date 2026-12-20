@@ -122,3 +122,43 @@ test('dedicated management claim binds payload, uses fresh MFA, and does not sto
  assert.ok(!JSON.stringify(issued).includes(payload.password));assert.ok(!JSON.stringify(s.events).includes(payload.password));
  s.stepUp=async()=>false;await assert.rejects(executeManagement(req2(),e,s,cfg,'ref',fetcher),/fresh unused/);
 });
+
+test('Payroll native connector is opt-in, authenticates each operation and never forwards source tokens or credentials to audit',async()=>{
+ const {executePayrollManagement}=await import('../src/payroll-management.mjs');
+ const e={...env,IAM_PAYROLL_NATIVE_MANAGEMENT:'true'},s=memory(),cfg={email,secret,version:'v'},source={username:'owner',password:'source-private-password'};
+ const target={username:'eligible',display_name:'Eligible',email:'eligible@example.test',is_active:true};
+ const loginResponse={ok:true,firstLogin:false,requiresOtp:false,accessToken:'source-private-token',user:{isSuperAdmin:true,adminScoped:false,isReviewer:false,staffScope:null}};
+ const calls=[];let authorized=true;s.stepUp=async()=>true;
+ const fetcher=async(url,opts)=>{
+  calls.push([url,opts.method,opts.body?JSON.parse(opts.body):null]);
+  assert.equal(new URL(url).origin,'https://hasaniworkhub.onrender.com');assert.equal(opts.redirect,'error');
+  if(url.endsWith('/api/auth/login'))return Response.json(authorized?loginResponse:{...loginResponse,user:{...loginResponse.user,isSuperAdmin:false}});
+  assert.equal(opts.headers.Authorization,'Bearer source-private-token');
+  if(opts.method==='GET')return Response.json({ok:true,admins:[target]});
+  return Response.json({ok:true,admin:{username:target.username}});
+ };
+ const request=(payload,otp='')=>req('/api/management/payroll',{body:{app:'payroll',code:otp,source,payload}});
+ await assert.rejects(executePayrollManagement(request({action:'list'}),env,s,cfg,'ref',fetcher),/not configured/);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await executePayrollManagement(request({action:'list'}),e,s,cfg,'ref',fetcher),{accounts:[{id:target.username,full_name:target.display_name,email:target.email,is_active:true}],branches:[]});
+ assert.deepEqual(await executePayrollManagement(request({action:'reset-password',user_id:target.username,password:'new-temporary-password'},code()),e,s,cfg,'ref',fetcher),{ok:true});
+ assert.deepEqual(calls.at(-1)[2],{display_name:target.display_name,email:target.email,is_active:true,password:'new-temporary-password'});
+ const n=calls.length;
+ await assert.rejects(executePayrollManagement(request({action:'deactivate',user_id:'admin'},code()),e,s,cfg,'ref',fetcher),/Protected/);assert.equal(calls.length,n);
+ authorized=false;
+ await assert.rejects(executePayrollManagement(request({action:'list'}),e,s,cfg,'ref',fetcher),/unrestricted Super Admin/);
+ assert.equal(calls.length,n+1);
+ s.stepUp=async()=>false;
+ await assert.rejects(executePayrollManagement(request({action:'deactivate',user_id:target.username},code()),e,s,cfg,'ref',fetcher),/fresh unused/);
+ assert.equal(calls.length,n+1);
+ assert.ok(!JSON.stringify(s.events).includes(source.password));assert.ok(!JSON.stringify(s.events).includes(loginResponse.accessToken));assert.ok(!JSON.stringify(s.events).includes('new-temporary-password'));
+});
+
+test('School list errors identify the failing stage without reflecting upstream secrets',async()=>{
+ const {executeManagement}=await import('../src/direct-management.mjs');
+ const e={...env,IAM_MANAGEMENT_SCHOOL_KEY:'a'.repeat(64)},s=memory(),cfg={email,secret,version:'v'};
+ s.issueManagement=async()=>{};
+ const request=()=>req('/api/management/execute',{body:{app:'school',code:'',payload:{action:'list'}}});
+ await assert.rejects(executeManagement(request(),e,s,cfg,'ref',async()=>new Response('secret upstream data',{status:503})),e=>/HTTP 503/.test(e.message)&&!e.message.includes('secret upstream data'));
+ await assert.rejects(executeManagement(request(),e,s,cfg,'ref',async()=>Response.json({accounts:[null],branches:[]})),/Invalid source response/);
+});
