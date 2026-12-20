@@ -92,24 +92,33 @@ test('All applications uses SQL null rather than empty text, and selected export
  assert.equal((await handleIam(req('/api/export.xlsx?source=imported&app=unknown',{cookie}),env,s)).status,400);
 });
 
-test('management source navigation is authenticated, origin checked, allowlisted and audited without mutation',async()=>{
- const s=memory(),body={app:'school',action:'create'};
- assert.equal((await handleIam(req('/api/management/launch',{body}),env,s)).status,401);
- const cookie=await login(s),post=(body,headers={})=>handleIam(req('/api/management/launch',{cookie,body,headers}),env,s);
- assert.equal((await post(body,{Origin:'https://evil.test'})).status,403);
- assert.equal((await post({...body,url:'https://evil.test'})).status,400);
- assert.equal((await post({...body,password:'test'})).status,400);
- assert.equal((await post({app:'school',action:'role'})).status,409);
- assert.equal((await post({app:'order',action:'create'})).status,409);
- assert.equal((await post({app:'__proto__',action:'create'})).status,409);
- const response=await post(body);assert.equal(response.status,200);
- assert.deepEqual(await response.json(),{url:APPS.find(a=>a.id==='school').url});
- assert.deepEqual(s.events.at(-1),[email,'management_source_launch','school','create · navigation only; no account changed']);
- assert.equal((await s.snapshots()).length,0);
- const orig=s.log;s.log=async()=>{throw Error('Audit unavailable')};assert.equal((await post(body)).status,503);s.log=orig;
- const dashboard=await (await handleIam(req('/api/dashboard',{cookie}),env,s)).json();
- assert.equal(dashboard.apps.length,8);
- for(const app of dashboard.apps){assert.equal(app.management.operations.length,8);assert.ok(app.management.operations.every(o=>o.centralEnabled===false));assert.ok(app.mutations.every(o=>!o.enabled))}
- assert.equal(dashboard.apps.find(a=>a.id==='school').management.operations.find(o=>o.action==='create').sourceAvailable,true);
- assert.equal(dashboard.apps.find(a=>a.id==='quotation').management.operations.every(o=>!o.sourceAvailable),true);
+test('management routes fail closed without dedicated connector and no redirect remains',async()=>{
+ const s=memory(),payload={app:'school',code:'',payload:{action:'list'}};
+ assert.equal((await handleIam(req('/api/management/execute',{body:payload}),env,s)).status,401);
+ const cookie=await login(s);
+ assert.equal((await handleIam(req('/api/management/execute',{cookie,body:payload}),env,s)).status,409);
+ assert.equal((await handleIam(req('/api/management/launch',{cookie,body:{app:'school',action:'create'}}),env,s)).status,404);
+ assert.equal((await handleIam(req('/api/management/execute',{cookie,body:payload,headers:{Origin:'https://evil.test'}}),env,s)).status,403);
+});
+
+test('dedicated management claim binds payload, uses fresh MFA, and does not store password',async()=>{
+ const {executeManagement,claimManagement}=await import('../src/direct-management.mjs');
+ const e={...env,IAM_MANAGEMENT_SCHOOL_KEY:'a'.repeat(64)},s=memory(),claims=new Set(),issued=[],cfg={email,secret,version:'v'};
+ s.stepUp=async()=>true;s.issueManagement=async(hash,actor,now,action)=>{issued.push({hash,actor,action});claims.add(hash)};
+ s.claimManagement=async(hash)=>claims.delete(hash);
+ const payload={action:'reset-password',user_id:'00000000-0000-4000-8000-000000000001',password:'do-not-store-this'};
+ const req2=()=>req('/api/management/execute',{body:{app:'school',code:code(),payload}});
+ const fetcher=async(url,options)=>{
+  assert.equal(url,'https://hasani-school-purchase.pages.dev/api/admin/iam-management');
+  const {nonce,payload:p}=JSON.parse(options.body);assert.deepEqual(p,payload);
+  const makeClaim=payloadDigest=>new Request(origin+'/iam/api/management/claim',{method:'POST',headers:{Authorization:'Bearer '+e.IAM_MANAGEMENT_SCHOOL_KEY,'Content-Type':'application/json'},body:JSON.stringify({nonce,payloadDigest})});
+  await assert.rejects(claimManagement(makeClaim(digest('changed')),e,s),/Expired or used/);
+  const valid=makeClaim(digest(JSON.stringify(p)));
+  assert.deepEqual(await claimManagement(valid,e,s),{ok:true});
+  await assert.rejects(claimManagement(makeClaim(digest(JSON.stringify(p))),e,s),/Expired or used/);
+  return Response.json({data:{id:p.user_id}});
+ };
+ assert.deepEqual(await executeManagement(req2(),e,s,cfg,'ref',fetcher),{ok:true});
+ assert.ok(!JSON.stringify(issued).includes(payload.password));assert.ok(!JSON.stringify(s.events).includes(payload.password));
+ s.stepUp=async()=>false;await assert.rejects(executeManagement(req2(),e,s,cfg,'ref',fetcher),/fresh unused/);
 });

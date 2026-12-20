@@ -29,28 +29,56 @@ function renderOverview(){
  const labels={create:'Create users',edit:'Edit users','reset-password':'Reset password',activate:'Activate',deactivate:'Deactivate',role:'Change role',branch:'Branch access','revoke-session':'Revoke sessions'};
  $('capabilities').replaceChildren(...a.map(app=>{
   const card=el('article',undefined,'management-card'),heading=el('div',undefined,'management-head');
-  heading.append(el('strong',app.name),status(app.management?.sourceReview==='source-code-reviewed'?'Source reviewed':'Unverified',app.management?.sourceReview==='source-code-reviewed'?'live':'stale'));
-  card.append(heading,el('small',app.management?.role||'Not verified','management-role'),el('p',app.management?.scope||'No verified source handler.','muted'));
+  heading.append(el('strong',app.name),status(app.management?.directConfigured?'Connector configured':'Direct connector pending',app.management?.directConfigured?'live':'stale'));
+  card.append(heading,el('small',app.management?.role||'Not verified','management-role'),el('p',app.id==='school'?'Direct management of branch staff only. Existing administrator accounts and role changes are protected.':app.management?.scope||'No verified source handler.','muted'));
   const options=el('div',undefined,'management-operations');
   for(const [action,label] of Object.entries(labels)){
-   const support=app.management?.operations?.find(o=>o.action===action)?.sourceAvailable===true;
-   const item=support?btn(label+' ↗',()=>void launchManagement(app,action)):el('button',label+' · Locked','secondary');
+   const support=app.management?.directActions?.includes(action)===true;
+   const item=support?btn(label,()=>void openManagement(app,action)):el('button',label+' · Locked','secondary');
    if(!support)item.disabled=true;
-   item.title=support?'Open source application; sign in with its existing administrator account':'Source operation not verified';
+   item.title=support?'Perform in IAM with fresh MFA':'Direct connector unavailable or operation not approved';
    options.append(item);
   }
   card.append(options);return card;
  }));
 
 }
-async function launchManagement(app,action){
- if(!confirm('Open '+app.name+' to manage this account operation? Sign in using that application’s authorized administrator account. IAM will log navigation only.'))return;
- try{
-  const result=await api('/api/management/launch',{app:app.id,action});
-  if(result.url!==app.url)throw Error('Management destination could not be verified.');
-  location.assign(result.url);
- }catch(e){message(e.message)}
+let managementAction=null,managementAccounts=[],managementBusy=false;
+const managementFields=$('management-fields');
+function managementInput(label,id,type='text'){
+ const l=el('label',label),i=el('input');i.id=id;i.type=type;i.required=true;i.maxLength=type==='password'?72:254;
+ if(type==='password'){i.minLength=8;i.autocomplete='new-password'}l.append(i);managementFields.append(l);return i;
 }
+function managementSelect(label,id,items){
+ const l=el('label',label),i=el('select');i.id=id;i.required=true;for(const [value,name] of items){const o=el('option',name);o.value=value;i.append(o)}l.append(i);managementFields.append(l);return i;
+}
+async function openManagement(app,action){
+ if(managementBusy||$('management-dialog').open)return;
+ managementAction=action;managementFields.replaceChildren();$('management-code').value='';$('management-status').textContent='Loading source accounts…';
+ $('management-title').textContent=app.name+' · '+action.replaceAll('-',' ');$('management-submit').disabled=true;$('management-dialog').showModal();
+ try{
+ const r=await api('/api/management/execute',{app:'school',code:'',payload:{action:'list'}});
+ if(!$('management-dialog').open)return;
+ managementAccounts=r.accounts;
+ let account;
+ if(action!=='create'){account=managementSelect('Staff account','management-user',r.accounts.map(x=>[x.id,x.full_name+' · '+x.email]));if(!r.accounts.length)throw Error('No eligible staff accounts.')}
+ if(action==='create'||action==='edit'){const name=managementInput('Full name','management-name'),email=managementInput('Email','management-email','email');if(account){const fill=()=>{const x=managementAccounts.find(x=>x.id===account.value);name.value=x?.full_name||'';email.value=x?.email||''};account.addEventListener('change',fill);fill()}}
+ if(action==='create'||action==='branch')managementSelect('Active branch','management-branch',r.branches.map(x=>[x.id,x.name]));
+ if(action==='create'||action==='reset-password')managementInput('New password','management-password','password');
+ $('management-status').textContent='';$('management-submit').disabled=false;
+ }catch(e){$('management-status').textContent=e.message}
+}
+$('management-close').addEventListener('click',()=>{if(!managementBusy)$('management-dialog').close()});
+$('management-dialog').addEventListener('cancel',e=>{if(managementBusy)e.preventDefault()});
+$('management-dialog').addEventListener('close',()=>{managementFields.replaceChildren();$('management-code').value='';managementAccounts=[]});
+$('management-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(managementBusy)return;managementBusy=true;$('management-submit').disabled=true;$('management-close').disabled=true;
+ const payload={action:managementAction};for(const [k,id] of Object.entries({user_id:'management-user',full_name:'management-name',email:'management-email',branch_id:'management-branch',password:'management-password'})){if($(id))payload[k]=$(id).value}
+ const code=$('management-code').value;$('management-code').value='';if($('management-password'))$('management-password').value='';
+ try{await api('/api/management/execute',{app:'school',payload,code});$('management-dialog').close();message('Source account change completed. Live roster requires its normal refresh.');}
+ catch(e){$('management-status').textContent=e.message}
+ finally{managementBusy=false;$('management-submit').disabled=false;$('management-close').disabled=false}
+});
 async function sync(app){try{const result=await api('/api/ticket',{app:app.id});$('sync-code').value=result.ticket;$('sync-text').textContent=app.name+' · read-only, source administrator authorization required.';$('open-app').href=app.url;$('sync-dialog').showModal()}catch(e){message(e.message)}}
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('sync-code').value);message('Sync code copied; do not share it.')}catch{message('Select and copy the code manually.')}});
 $('sync-dialog').addEventListener('close',()=>{$('sync-code').value='';void refresh()});

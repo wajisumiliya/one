@@ -32,3 +32,7 @@
 .enterprise-workspace .management-operations button:disabled{opacity:1;color:#657485;background:#edf1f5;border-color:#e3e8ee}
 @media(max-width:800px){.enterprise-workspace .management-grid{grid-template-columns:1fr}}
 @media print{.enterprise-workspace .management-grid{display:none}}
+#management-dialog{width:min(520px,calc(100vw - 30px));max-height:90vh;overflow:auto}
+#management-fields{display:grid;gap:10px}
+#management-dialog select{width:100%;font-size:13px}
+#management-status{color:#935d21;font-size:12px}

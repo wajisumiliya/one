@@ -30,6 +30,15 @@ export function createStore(pool){
    await log(c,now,email,'iam_mfa_login',null,'Successful IAM sign-in');
    return true;
   })},
+  async stepUp(email,version,ref,step,now){return tx(pool,async c=>{
+   const result=await c.query('UPDATE '+table+'mfa_replay SET last_step=$3 WHERE actor=$1 AND auth_version=$2 AND last_step<$3 AND EXISTS (SELECT 1 FROM '+table+'sessions WHERE digest=$4 AND actor=$1 AND auth_version=$2 AND expires_at>$5) RETURNING actor',[email,version,step,ref,now]);return result.rowCount===1;
+  })},
+  async issueManagement(hash,actor,now,action){return tx(pool,async c=>{
+   await c.query('DELETE FROM '+table+'sync_tickets WHERE expires_at<=$1',[now]);
+   await c.query('INSERT INTO '+table+'sync_tickets(digest,app,actor,expires_at) VALUES($1,$2,$3,$4)',[hash,'management:school',actor,now+60000]);
+   await log(c,now,actor,'management_requested','school',action);
+  })},
+  async claimManagement(hash,now){const result=await pool.query('UPDATE '+table+'sync_tickets SET used_at=$1 WHERE digest=$2 AND app=$3 AND used_at IS NULL AND expires_at>$1 RETURNING actor',[now,hash,'management:school']);return result.rowCount===1},
   async session(hash,email,version,now){const {rowCount}=await pool.query('SELECT 1 FROM '+table+'sessions WHERE digest=$1 AND actor=$2 AND auth_version=$3 AND expires_at>$4',[hash,email,version,now]);return rowCount===1},
   async logout(hash,actor,now){return tx(pool,async c=>{await c.query('DELETE FROM '+table+'sessions WHERE digest=$1',[hash]);await log(c,now,actor,'iam_logout',null,'Session revoked')})},
   snapshots:(app=null,source=null)=>snapshots(pool,app,source),
