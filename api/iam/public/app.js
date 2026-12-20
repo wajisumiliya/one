@@ -30,7 +30,7 @@ function renderOverview(){
  $('capabilities').replaceChildren(...a.map(app=>{
   const card=el('article',undefined,'management-card'),heading=el('div',undefined,'management-head');
   heading.append(el('strong',app.name),status(app.management?.directConfigured?'Connection check required':app.management?.sourceReview==='unverified'?'Source unverified':'Direct connector pending','stale'));
-  card.append(heading,el('small',app.management?.role||'Not verified','management-role'),el('p',app.id==='school'?'Direct management of branch staff only. Existing administrator accounts and role changes are protected.':app.management?.scope||'No verified source handler.','muted'));
+  card.append(heading,el('small',app.management?.role||'Not verified','management-role'),el('p',app.id==='school'?'Direct management of branch staff only. Existing administrator accounts and role changes are protected.':app.id==='po'?'Creates branch staff with one active branch and View PO / Scan permissions. Existing-account updates remain protected.':app.management?.scope||'No verified source handler.','muted'));
   const options=el('div',undefined,'management-operations');
   for(const [action,label] of Object.entries(labels)){
    const support=app.management?.directActions?.includes(action)===true;
@@ -54,7 +54,7 @@ function managementSelect(label,id,items){
 }
 const nativeSource=()=>({username:$('source-username').value,password:$('source-password').value});
 function managementRequest(payload,code='',source){
- return managementApp.id==='payroll'?api('/api/management/payroll',{app:managementApp.id,payload,code,source}):api('/api/management/execute',{app:managementApp.id,payload,code});
+ return managementApp.management.nativeSignIn?api('/api/management/'+managementApp.id,{app:managementApp.id,payload,code,source}):api('/api/management/execute',{app:managementApp.id,payload,code});
 }
 async function loadManagement(app,action,generation,source){
  $('management-status').textContent='Checking source authorization…';
@@ -69,13 +69,13 @@ async function loadManagement(app,action,generation,source){
   }
   if(app.id==='payroll'&&action==='create')managementInput('New account username','management-username');
   if(action==='create'||action==='edit'){const name=managementInput('Full name','management-name'),email=managementInput('Email','management-email','email');if(account){const fill=()=>{const x=managementAccounts.find(x=>x.id===account.value);name.value=x?.full_name||'';email.value=x?.email||''};account.addEventListener('change',fill);fill()}}
-  if(app.id==='school'&&(action==='create'||action==='branch')){
+  if((app.id==='school'||app.id==='po')&&(action==='create'||action==='branch')){
    if(!r.branches.length)throw Error('No active branches available.');
    managementSelect('Active branch','management-branch',r.branches.map(x=>[x.id,x.name]));
   }
   if(action==='create'||action==='reset-password'){const p=managementInput('New password','management-password','password');if(app.id==='payroll')p.minLength=16;}
   managementReady=true;$('management-submit').disabled=false;
-  $('management-status').textContent=app.id==='payroll'?'Source verified. Re-enter your Payroll Super Admin password and a fresh IAM code to confirm.':'Source connection verified. Enter a fresh IAM code to confirm.';
+  $('management-status').textContent=app.management.nativeSignIn?'Source verified. Re-enter your source administrator password and a fresh IAM code to confirm.':'Source connection verified. Enter a fresh IAM code to confirm.';
  }catch(e){if(generation===managementGeneration&&$('management-dialog').open)$('management-status').textContent=e.message}
 }
 async function openManagement(app,action){
@@ -84,15 +84,15 @@ async function openManagement(app,action){
  managementApp=app;managementAction=action;managementReady=false;managementFields.replaceChildren();$('management-code').value='';
  $('management-title').textContent=app.name+' · '+action.replaceAll('-',' ');$('management-submit').disabled=true;$('management-dialog').showModal();
  if(app.management.nativeSignIn){
-  const u=managementInput('Payroll Super Admin username','source-username');u.autocomplete='username';
-  const p=managementInput('Payroll Super Admin password','source-password','password');p.minLength=1;p.maxLength=512;p.autocomplete='current-password';
+  const u=managementInput(app.id==='po'?'PO Tracker HQ administrator email':'Payroll Super Admin username','source-username',app.id==='po'?'email':'text');u.autocomplete='username';
+  const p=managementInput('Source administrator password','source-password','password');p.minLength=1;p.maxLength=512;p.autocomplete='current-password';
   const check=btn('Verify source account',async()=>{
    if(!u.reportValidity()||!p.reportValidity()||check.disabled)return;
    const source=nativeSource();p.value='';check.disabled=true;
    await loadManagement(app,action,generation,source);
    if(generation===managementGeneration&&!managementReady)check.disabled=false;
   });check.type='button';managementFields.append(check);
-  $('management-status').textContent='Sign in directly here with your existing Payroll Super Admin account. Credentials are not stored.';
+  $('management-status').textContent='Sign in directly here with your existing '+app.name+' administrator account. Credentials are not stored.';
  }else await loadManagement(app,action,generation);
 }
 $('management-close').addEventListener('click',()=>{if(!managementBusy)$('management-dialog').close()});

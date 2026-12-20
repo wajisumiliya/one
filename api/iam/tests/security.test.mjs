@@ -162,3 +162,63 @@ test('School list errors identify the failing stage without reflecting upstream 
  await assert.rejects(executeManagement(request(),e,s,cfg,'ref',async()=>new Response('secret upstream data',{status:503})),e=>/HTTP 503/.test(e.message)&&!e.message.includes('secret upstream data'));
  await assert.rejects(executeManagement(request(),e,s,cfg,'ref',async()=>Response.json({accounts:[null],branches:[]})),/Invalid source response/);
 });
+
+test('PO native creation uses existing HQ source endpoint, an active branch and minimal staff privileges only',async()=>{
+ const {executePoManagement,poConfigured}=await import('../src/po-management.mjs');
+ const key='sb_publishable_'+'X'.repeat(30),e={...env,IAM_PO_NATIVE_MANAGEMENT:'true',IAM_PO_PUBLISHABLE_KEY:key},s=memory(),cfg={email,secret,version:'v'};
+ const source={username:'hq@example.test',password:'source-password-private'};
+ const hq='00000000-0000-4000-8000-000000000001',branch='00000000-0000-4000-8000-000000000002',newId='00000000-0000-4000-8000-000000000003',hqBranch='00000000-0000-4000-8000-000000000004';
+ const owner={id:hq,display_name:'HQ',email:source.username,role:'HQ_ADMIN',active:true,permissions:[],user_branch_access:[]};
+ let roster=[owner],sourceAdmin=true,mismatch=false,mfa=false;
+ const calls=[];
+ s.stepUp=async()=>true;
+ const request=(payload,otp='')=>req('/api/management/po',{body:{app:'po',code:otp,source,payload}});
+ const fetcher=async(url,opts)=>{
+  const data=opts.body?JSON.parse(opts.body):null;calls.push({url,method:opts.method,data});
+  assert.equal(opts.redirect,'error');
+  assert(!/service_role|\/auth\/v1\/admin|\/rest\/v1\/profiles/.test(url));
+  if(url.includes('/token?')){assert.equal(opts.headers.apikey,key);return Response.json({access_token:'private-po-token',user:{id:hq,...(mfa?{factors:[{status:'verified'}]}:{})}})}
+  if(url.includes('/logout?')){assert.equal(url,'https://kakpeayaqquuwlyxkcdg.supabase.co/auth/v1/logout?scope=local');return new Response(null,{status:204});}
+  assert.equal(opts.headers.Authorization,'Bearer private-po-token');
+  if(url.includes('/rest/v1/branches?'))return Response.json([{id:branch,code:'JITRA',name:'Jitra',active:true},{id:hqBranch,code:'HQ',name:'HQ',active:true}]);
+  assert.equal(url,'https://hasani-po-tracker.pages.dev/api/hbpo-user-admin');assert.equal(opts.headers.Origin,'https://hasani-po-tracker.pages.dev');
+  if(data.action==='list')return Response.json({users:sourceAdmin?roster:[{...owner,role:'BRANCH_STAFF'}]});
+  assert.equal(data.action,'create');assert.equal(data.role,'BRANCH_STAFF');assert.deepEqual(data.permissions,['VIEW_PO','SCAN']);assert.deepEqual(data.branchIds,[branch]);assert.equal(data.active,true);
+  roster=[...roster,{id:newId,display_name:data.displayName,email:data.email,role:data.role,active:true,permissions:data.permissions,user_branch_access:mismatch?[]:[{branch_id:branch}]}];
+  return Response.json({id:newId,email:data.email},{status:201});
+ };
+ assert.equal(poConfigured({IAM_PO_NATIVE_MANAGEMENT:'true',IAM_PO_PUBLISHABLE_KEY:'sb_secret_abc'}),false);
+ await assert.rejects(executePoManagement(request({action:'list'}),env,s,cfg,'ref',fetcher),/not configured/);
+ const list=await executePoManagement(request({action:'list'}),e,s,cfg,'ref',fetcher);assert.deepEqual(list.branches,[{id:branch,name:'JITRA · Jitra'}]);
+ assert.equal(calls.at(-1).url.endsWith('scope=local'),true);
+ const p={action:'create',full_name:'New staff',email:'staff@example.test',branch_id:branch,password:'temporary-password'};
+ await assert.rejects(executePoManagement(request({...p,role:'HQ_ADMIN'},code()),e,s,cfg,'ref',fetcher),/Invalid/);
+ await assert.rejects(executePoManagement(request({action:'reset-password',user_id:hq,password:'temporary-password'},code()),e,s,cfg,'ref',fetcher),/Invalid/);
+ await assert.rejects(executePoManagement(request({...p,branch_id:hqBranch},code()),e,s,cfg,'ref',fetcher),/Branch unavailable/);
+ sourceAdmin=false;
+ await assert.rejects(executePoManagement(request(p,code()),e,s,cfg,'ref',fetcher),/active HQ administrator/);
+ sourceAdmin=true;mfa=true;
+ await assert.rejects(executePoManagement(request(p,code()),e,s,cfg,'ref',fetcher),/Source MFA/);mfa=false;
+ assert.deepEqual(await executePoManagement(request(p,code()),e,s,cfg,'ref',fetcher),{ok:true});
+ assert.equal(calls.filter(c=>c.data?.action==='create').length,1);
+ await assert.rejects(executePoManagement(request(p,code()),e,s,cfg,'ref',fetcher),/already exists/);
+ assert.equal(calls.filter(c=>c.data?.action==='create').length,1);
+ assert(!JSON.stringify(s.events).includes(source.password));assert(!JSON.stringify(s.events).includes('private-po-token'));
+});
+
+test('PO uncertain branch assignment never reports successful creation or automatically retries',async()=>{
+ const {executePoManagement}=await import('../src/po-management.mjs');
+ const e={...env,IAM_PO_NATIVE_MANAGEMENT:'true',IAM_PO_PUBLISHABLE_KEY:'sb_publishable_'+'a'.repeat(30)},s=memory(),cfg={email,secret,version:'v'};
+ s.stepUp=async()=>true;
+ const id='00000000-0000-4000-8000-000000000001',branch='00000000-0000-4000-8000-000000000002',newId='00000000-0000-4000-8000-000000000003';
+ const actor={id,email:'hq@example.test',display_name:'HQ',role:'HQ_ADMIN',active:true,permissions:[],user_branch_access:[]};let created=0;
+ const fetcher=async(url,opts)=>{
+  if(url.includes('/token?'))return Response.json({access_token:'token',user:{id}});
+  if(url.includes('/logout?'))return new Response(null,{status:204});
+  if(url.includes('/rest/v1/branches?'))return Response.json([{id:branch,code:'JITRA',name:'Jitra',active:true}]);
+  const p=JSON.parse(opts.body);if(p.action==='create'){created++;return Response.json({id:newId,email:p.email},{status:201});}
+  return Response.json({users:created?[actor,{id:newId,email:'staff@example.test',display_name:'New Staff',role:'BRANCH_STAFF',active:true,permissions:['VIEW_PO','SCAN'],user_branch_access:[]}]:[actor]});
+ };
+ const request=req('/api/management/po',{body:{app:'po',code:code(),source:{username:actor.email,password:'private-source-password'},payload:{action:'create',email:'staff@example.test',full_name:'New Staff',branch_id:branch,password:'temporary-password'}}});
+ await assert.rejects(executePoManagement(request,e,s,cfg,'ref',fetcher),/creation not verified/);assert.equal(created,1);assert.ok(s.events.some(x=>x[1]==='management_outcome_unknown'));assert.ok(!s.events.some(x=>x[1]==='management_completed'));
+});

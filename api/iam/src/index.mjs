@@ -4,6 +4,7 @@ import {HttpError,digest,ticket,validTicket,equalSecret,authConfig,verifyPasswor
 import {normalizeRows,summarize} from './registry.mjs';
 import {excel} from './xlsx.mjs';
 import {managementCapabilities} from './management.mjs';
+import {poConfigured,poActions,executePoManagement} from './po-management.mjs';
 import {payrollConfigured,payrollActions,executePayrollManagement} from './payroll-management.mjs';
 import {directConfigured,directActions,claimManagement,executeManagement} from './direct-management.mjs';
 const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:safeHeaders({'Content-Type':'application/json; charset=utf-8',...extra})});
@@ -26,7 +27,7 @@ async function ingress(req,env,store,app){
 }
 async function dashboard(env,store){
  const saved=await store.snapshots();
- return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:{...managementCapabilities(app.id),directConfigured:(app.id==='school'&&directConfigured(env))||(app.id==='payroll'&&payrollConfigured(env)),directActions:app.id==='school'&&directConfigured(env)?directActions:app.id==='payroll'&&payrollConfigured(env)?payrollActions:[],nativeSignIn:app.id==='payroll'&&payrollConfigured(env)},mutations:actions.map(action=>({action,enabled:false}))}))};
+ return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:{...managementCapabilities(app.id),directConfigured:(app.id==='school'&&directConfigured(env))||(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env)),directActions:app.id==='school'&&directConfigured(env)?directActions:app.id==='payroll'&&payrollConfigured(env)?payrollActions:app.id==='po'&&poConfigured(env)?poActions:[],nativeSignIn:(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env))},mutations:actions.map(action=>({action,enabled:false}))}))};
 }
 async function presence(){
  try{
@@ -73,6 +74,7 @@ async function handle(req,env,store){
  if(path==='/api/logout'&&method==='POST'){await store.logout(ref,actor,Date.now());return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)})}
  if(path==='/api/dashboard'&&method==='GET')return json({...await dashboard(env,store),identity:actor});
  if(path==='/api/presence'&&method==='GET')return json(await presence());
+ if(path==='/api/management/po'&&method==='POST')return json(await executePoManagement(req,env,store,cfg,ref));
  if(path==='/api/management/payroll'&&method==='POST')return json(await executePayrollManagement(req,env,store,cfg,ref));
  if(path==='/api/management/execute'&&method==='POST')return json(await executeManagement(req,env,store,cfg,ref));
  if(path==='/api/registry'&&method==='GET'){
