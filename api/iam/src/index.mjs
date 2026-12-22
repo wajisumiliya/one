@@ -1,3 +1,4 @@
+import {schoolSso,authorizeSso,sourceSso} from './sso.mjs';
 import {readFile} from 'node:fs/promises';
 import {APPS,BASELINE_DATE,appById,actions} from './catalog.mjs';
 import {HttpError,digest,ticket,validTicket,equalSecret,authConfig,verifyPassword,matchTotp,cookieValue,sessionCookie,readJson,sameOrigin,safeHeaders} from './security.mjs';
@@ -9,7 +10,7 @@ import {payrollConfigured,payrollActions,executePayrollManagement} from './payro
 import {directConfigured,directActions,claimManagement,executeManagement} from './direct-management.mjs';
 const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:safeHeaders({'Content-Type':'application/json; charset=utf-8',...extra})});
 const configured=(env,app)=>Boolean(app.connector&&typeof env['SYNC_'+app.connector+'_KEY']==='string'&&env['SYNC_'+app.connector+'_KEY'].length>=32);
-const assetMap={'login.html':'text/html; charset=utf-8','index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','login.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','Logo.jpeg':'image/jpeg'};
+const assetMap={'sso.html':'text/html; charset=utf-8','sso.js':'text/javascript; charset=utf-8','login.html':'text/html; charset=utf-8','index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','login.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','Logo.jpeg':'image/jpeg'};
 async function asset(name){return new Response(await readFile(new URL('../public/'+name,import.meta.url)),{headers:safeHeaders({'Content-Type':assetMap[name]})})}
 async function ingress(req,env,store,app){
  if(req.method!=='POST')throw new HttpError(405,'Method not allowed');
@@ -27,7 +28,7 @@ async function ingress(req,env,store,app){
 }
 async function dashboard(env,store){
  const saved=await store.snapshots();
- return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:{...managementCapabilities(app.id),directConfigured:(app.id==='school'&&directConfigured(env))||(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env)),directActions:app.id==='school'&&directConfigured(env)?directActions:app.id==='payroll'&&payrollConfigured(env)?payrollActions:app.id==='po'&&poConfigured(env)?poActions:[],nativeSignIn:(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env))},mutations:actions.map(action=>({action,enabled:false}))}))};
+ return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,sso:app.id==='school'?schoolSso(env):null,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:{...managementCapabilities(app.id),directConfigured:(app.id==='school'&&directConfigured(env))||(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env)),directActions:app.id==='school'&&directConfigured(env)?directActions:app.id==='payroll'&&payrollConfigured(env)?payrollActions:app.id==='po'&&poConfigured(env)?poActions:[],nativeSignIn:(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env))},mutations:actions.map(action=>({action,enabled:false}))}))};
 }
 async function presence(){
  try{
@@ -47,6 +48,7 @@ async function handle(req,env,store){
  const match=/^\/ingest\/([a-z]+)$/.exec(path);
  if(match)return ingress(req,env,store,appById(match[1]));
  if(path==='/api/management/claim')return json(await claimManagement(req,env,store));
+ if(['/api/sso/exchange','/api/sso/check'].includes(path))return json(await sourceSso(req,env,store,cfg,path));
  if(method==='POST')sameOrigin(req,env);
  if(!['GET','POST'].includes(method))throw new HttpError(405,'Method not allowed');
  if(path==='/api/login'&&method==='POST'){
@@ -65,12 +67,14 @@ async function handle(req,env,store){
   }
   return json({ok:true},200,{'Set-Cookie':sessionCookie(raw)});
  }
- if(method==='GET'&&['/style.css','/login.js','/Logo.jpeg'].includes(path))return asset(path.slice(1));
+ if(method==='GET'&&path==='/sso/school')return asset('sso.html');
+ if(method==='GET'&&['/sso.js','/style.css','/login.js','/Logo.jpeg'].includes(path))return asset(path.slice(1));
  const raw=cookieValue(req),ref=raw?digest(raw):null;
  const authenticated=ref&&await store.session(ref,cfg.email,cfg.version,Date.now());
  if(method==='GET'&&(path==='/'||path==='/index.html'||path==='/login'))return asset(authenticated?'index.html':'login.html');
  if(!authenticated)throw new HttpError(401,'Sign in with IAM MFA first');
  const actor=cfg.email;
+ if(path==='/api/sso/authorize'&&method==='POST')return json(await authorizeSso(req,env,store,cfg,ref));
  if(path==='/api/logout'&&method==='POST'){await store.logout(ref,actor,Date.now());return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)})}
  if(path==='/api/dashboard'&&method==='GET')return json({...await dashboard(env,store),identity:actor});
  if(path==='/api/presence'&&method==='GET')return json(await presence());

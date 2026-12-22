@@ -29,3 +29,15 @@ CREATE TABLE IF NOT EXISTS hasani_iam.mfa_replay (
  PRIMARY KEY(actor,auth_version)
 );
 CREATE INDEX IF NOT EXISTS audit_time ON hasani_iam.audit(at DESC);
+
+-- SSO pilot grants and session bindings; revoking an IAM session cascades.
+CREATE TABLE IF NOT EXISTS hasani_iam.sso_codes (
+ digest TEXT PRIMARY KEY, session_ref TEXT NOT NULL REFERENCES hasani_iam.sessions(digest) ON DELETE CASCADE,
+ account_id TEXT NOT NULL, binding TEXT NOT NULL, challenge TEXT NOT NULL, expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS hasani_iam.sso_links (
+ session_hash TEXT PRIMARY KEY, session_ref TEXT NOT NULL REFERENCES hasani_iam.sessions(digest) ON DELETE CASCADE,
+ account_id TEXT NOT NULL, binding TEXT NOT NULL, expires_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sso_codes_session ON hasani_iam.sso_codes(session_ref);
+CREATE INDEX IF NOT EXISTS sso_links_session ON hasani_iam.sso_links(session_ref);

@@ -222,3 +222,33 @@ test('PO uncertain branch assignment never reports successful creation or automa
  const request=req('/api/management/po',{body:{app:'po',code:code(),source:{username:actor.email,password:'private-source-password'},payload:{action:'create',email:'staff@example.test',full_name:'New Staff',branch_id:branch,password:'temporary-password'}}});
  await assert.rejects(executePoManagement(request,e,s,cfg,'ref',fetcher),/creation not verified/);assert.equal(created,1);assert.ok(s.events.some(x=>x[1]==='management_outcome_unknown'));assert.ok(!s.events.some(x=>x[1]==='management_completed'));
 });
+
+test('School SSO is opt-in, MFA-session bound, source-key protected, single use and revoked by IAM logout',async()=>{
+ const s=memory(),key='b'.repeat(64),account='00000000-0000-4000-8000-000000000001',settings={...env,IAM_SSO_SCHOOL_ENABLED:'true',IAM_SSO_SCHOOL_KEY:key,IAM_SSO_SCHOOL_ACCOUNT_ID:account};
+ const grants=new Map(),links=new Map();
+ s.issueSso=async v=>{assert.equal(v.account,account);assert.ok(s.sessions.has(v.ref));grants.set(v.hash,v);return true};
+ s.exchangeSso=async v=>{const g=grants.get(v.hash);if(!g||g.challenge!==v.challenge||g.binding!==v.binding||!s.sessions.has(g.ref)||g.now+60000<=v.now)return null;grants.delete(v.hash);links.set(v.sessionHash,g);return s.sessions.get(g.ref).expires};
+ s.checkSso=async v=>{const g=links.get(v.sessionHash);return !!g&&g.binding===v.binding&&s.sessions.has(g.ref)};
+ const cookie=await login(s,settings),state='a'.repeat(64),verifier='c'.repeat(64),challenge=digest(verifier),body={state,challenge};
+ const auth=(e=settings,c=cookie,headers={})=>handleIam(req('/api/sso/authorize',{body,cookie:c,headers}),e,s);
+ assert.equal((await auth(env)).status,403);
+ assert.equal((await auth(settings,'')).status,401);
+ assert.equal((await auth(settings,cookie,{Origin:'https://evil.test'})).status,403);
+ const dashboard=await (await handleIam(req('/api/dashboard',{cookie}),settings,s)).json();
+ assert.equal(dashboard.apps.filter(a=>a.sso).length,1);assert.equal(dashboard.apps.find(a=>a.sso).id,'school');
+ const response=await auth();assert.equal(response.status,200);
+ const callback=new URL((await response.json()).callback);assert.equal(callback.origin,'https://hasani-school-purchase.pages.dev');assert.equal(callback.searchParams.get('state'),state);
+ const grant=callback.searchParams.get('code'),sessionHash='d'.repeat(64);
+ assert.ok(grants.has(digest(grant)));assert.ok(!grants.has(grant));
+ const relay=(path,b,k=key,extra={},e=settings)=>handleIam(new Request(origin+'/iam/api/sso/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k,...extra},body:JSON.stringify(b)}),e,s);
+ const exchange={code:grant,verifier,sessionHash};
+ assert.equal((await relay('exchange',exchange,'wrong')).status,403);
+ assert.equal((await relay('exchange',exchange,key,{Origin:origin})).status,403);
+ assert.equal((await relay('exchange',{...exchange,verifier:'e'.repeat(64)})).status,403);
+ const ok=await relay('exchange',exchange);assert.equal(ok.status,200);assert.equal((await ok.json()).accountId,account);
+ assert.equal((await relay('exchange',exchange)).status,403);
+ assert.equal((await relay('check',{sessionHash})).status,200);
+ assert.equal((await relay('check',{sessionHash},key,{}, {...settings,IAM_SSO_SCHOOL_ACCOUNT_ID:'00000000-0000-4000-8000-000000000002'})).status,403);
+ await handleIam(req('/api/logout',{body:{},cookie}),settings,s);
+ assert.equal((await relay('check',{sessionHash})).status,403);
+});

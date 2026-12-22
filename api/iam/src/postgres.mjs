@@ -39,6 +39,23 @@ export function createStore(pool){
    await log(c,now,actor,'management_requested','school',action);
   })},
   async claimManagement(hash,now){const result=await pool.query('UPDATE '+table+'sync_tickets SET used_at=$1 WHERE digest=$2 AND app=$3 AND used_at IS NULL AND expires_at>$1 RETURNING actor',[now,hash,'management:school']);return result.rowCount===1},
+  async issueSso({hash,ref,actor,version,account,binding,challenge,now}){return tx(pool,async c=>{
+   await c.query('DELETE FROM '+table+'sso_codes WHERE expires_at<=$1 OR session_ref=$2',[now,ref]);
+   const result=await c.query('INSERT INTO '+table+'sso_codes(digest,session_ref,account_id,binding,challenge,expires_at) SELECT $1,s.digest,$2,$3,$4,LEAST(s.expires_at,$5::bigint+60000) FROM '+table+'sessions s WHERE s.digest=$6 AND s.actor=$7 AND s.auth_version=$8 AND s.expires_at>$5',[hash,account,binding,challenge,now,ref,actor,version]);
+   if(result.rowCount!==1)return false;
+   await log(c,now,actor,'sso_requested','school','School Purchase sign-on requested');return true;
+  })},
+  async exchangeSso({hash,challenge,sessionHash,actor,version,account,binding,now}){return tx(pool,async c=>{
+   const {rows}=await c.query('DELETE FROM '+table+'sso_codes c USING '+table+'sessions s WHERE c.digest=$1 AND c.challenge=$2 AND c.account_id=$3 AND c.binding=$4 AND c.expires_at>$5 AND s.digest=c.session_ref AND s.actor=$6 AND s.auth_version=$7 AND s.expires_at>$5 RETURNING c.session_ref,s.expires_at',[hash,challenge,account,binding,now,actor,version]);
+   if(rows.length!==1)return null;
+   const expires=Number(rows[0].expires_at);
+   await c.query('INSERT INTO '+table+'sso_links(session_hash,session_ref,account_id,binding,expires_at) VALUES($1,$2,$3,$4,$5)',[sessionHash,rows[0].session_ref,account,binding,expires]);
+   await log(c,now,actor,'sso_exchanged','school','School Purchase SSO grant redeemed');return expires;
+  })},
+  async checkSso({sessionHash,actor,version,account,binding,now}){
+   const {rowCount}=await pool.query('SELECT 1 FROM '+table+'sso_links l JOIN '+table+'sessions s ON s.digest=l.session_ref WHERE l.session_hash=$1 AND l.account_id=$2 AND l.binding=$3 AND l.expires_at>$4 AND s.expires_at>$4 AND s.actor=$5 AND s.auth_version=$6',[sessionHash,account,binding,now,actor,version]);
+   return rowCount===1;
+  },
   async session(hash,email,version,now){const {rowCount}=await pool.query('SELECT 1 FROM '+table+'sessions WHERE digest=$1 AND actor=$2 AND auth_version=$3 AND expires_at>$4',[hash,email,version,now]);return rowCount===1},
   async logout(hash,actor,now){return tx(pool,async c=>{await c.query('DELETE FROM '+table+'sessions WHERE digest=$1',[hash]);await log(c,now,actor,'iam_logout',null,'Session revoked')})},
   snapshots:(app=null,source=null)=>snapshots(pool,app,source),

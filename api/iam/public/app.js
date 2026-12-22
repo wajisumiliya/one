@@ -23,7 +23,7 @@ function renderOverview(){
   if(actual){const stale=Date.now()-actual.captured_at>86400000;live.append(status(stale?'Stale snapshot':'Live snapshot',stale?'stale':'live'),el('small',actual.total+' accounts · '+actual.admins+' admins'),el('small',actual.active+' active / '+actual.inactive+' inactive · '+displayTime(actual.captured_at)))}
   else live.append(status(app.configured?'Awaiting sync':'Not verified'));
   const p=presence.apps.find(x=>x.app===app.id),online=p?.online??'—';
-  const actions=el('div');actions.append(link('Open app ↗',app.url),btn('Registry',()=>{select('registry');$('application').value=app.id;void loadRegistry()}));if(app.configured)actions.append(btn('Sync roster',()=>void sync(app)));
+  const actions=el('div');actions.append(link('Open app ↗',app.url),btn('Registry',()=>{select('registry');$('application').value=app.id;void loadRegistry()}));if(app.sso)actions.prepend(link('Single sign-on ↗',app.sso.startUrl));if(app.configured)actions.append(btn('Sync roster',()=>void sync(app)));
   appendRow($('apps'),[name,app.total,app.admins,app.active+' / '+app.inactive,historical,live,online,actions]);
  }
  const labels={create:'Create users',edit:'Edit users','reset-password':'Reset password',activate:'Activate',deactivate:'Deactivate',role:'Change role',branch:'Branch access','revoke-session':'Revoke sessions'};
