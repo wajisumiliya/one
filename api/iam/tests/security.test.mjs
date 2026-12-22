@@ -279,3 +279,28 @@ test('Payroll SSO is independently bound; School credentials cannot redeem or in
  await handleIam(req('/api/logout',{cookie,body:{}}),e,s);
  assert.equal((await call('payroll/check',payrollKey,{sessionHash:body.sessionHash})).status,403);
 });
+
+test('workspace native launcher requires IAM session, restricts destinations and records launch intent only',async()=>{
+ const s=memory();
+ assert.equal((await handleIam(req('/launch/po/native'),env,s)).status,401);
+ const cookie=await login(s);
+ for(const app of APPS){
+  const r=await handleIam(req('/launch/'+app.id+'/native',{cookie}),env,s);
+  assert.equal(r.status,303);assert.equal(r.headers.get('location'),app.url);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+ }
+ assert.equal(s.events.filter(e=>e[1]==='application_launch_requested').length,8);
+ assert.ok(s.events.filter(e=>e[1]==='application_launch_requested').every(e=>e[3].includes('sign-in not verified')));
+ for(const [path,headers] of [['/launch/po/native?redirect=https://evil.test',{}],['/launch/unknown/native',{}],['/launch/po/native',{'sec-fetch-site':'cross-site'}]]){
+  const r=await handleIam(req(path,{cookie,headers}),env,s);assert.equal(r.status,400);assert.equal(r.headers.get('location'),null);
+ }
+ assert.equal((await handleIam(req('/launch/po/sso',{cookie}),env,s)).status,409);
+ assert.equal((await handleIam(req('/launch/payroll/sso',{cookie}),env,s)).status,409);
+ const pilot={...env,IAM_SSO_SCHOOL_ENABLED:'true',IAM_SSO_SCHOOL_KEY:'a'.repeat(64),IAM_SSO_SCHOOL_ACCOUNT_ID:'00000000-0000-4000-8000-000000000001',IAM_SSO_PAYROLL_ENABLED:'true',IAM_SSO_PAYROLL_KEY:'b'.repeat(64),IAM_SSO_PAYROLL_ACCOUNT_ID:'authorized-superadmin'};
+ const school=await handleIam(req('/launch/school/sso',{cookie}),pilot,s);
+ assert.equal(school.status,303);assert.equal(school.headers.get('location'),'https://hasani-school-purchase.pages.dev/api/auth/sso/start');
+ const payroll=await handleIam(req('/launch/payroll/sso',{cookie}),pilot,s);
+ assert.equal(payroll.status,303);assert.equal(payroll.headers.get('location'),'https://hasanihub.onrender.com/?iam_sso=start');
+ assert.equal((await handleIam(req('/launch/po/sso',{cookie}),pilot,s)).status,409);
+ await handleIam(req('/api/logout',{body:{},cookie}),env,s);
+ assert.equal((await handleIam(req('/launch/po/native',{cookie}),env,s)).status,401);
+});

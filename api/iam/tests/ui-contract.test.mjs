@@ -23,3 +23,20 @@ test('Ultra stylesheet retains responsive, reduced motion and print rules with n
  assert.match(css,/\[hidden\]\s*\{\s*display:\s*none\s*!important/);
  assert.doesNotMatch(css,/@import|\bzoom\s*:|url\(["']?https?:/i);
 });
+
+test('V3.2 is launcher-first, preserves native sign-in and does not claim access to native sessions',()=>{
+ const html=asset('index.html'),js=asset('app.js'),css=asset('style.css');
+ assert.match(html,/data-tab="workspace" aria-current="page"/);
+ assert.match(html,/<section id="workspace" class="view" aria-labelledby="workspace-title">/);
+ assert.match(html,/<section id="overview" class="view" hidden>/);
+ assert.match(html,/IAM cannot inspect their browser sessions/);
+ assert.match(html,/not independent native sessions/);
+ assert.match(js,/current='workspace'/);
+ assert.match(js,/function renderWorkspace\(\)/);
+ assert.match(js,/if\(app.sso\).*Single sign-on/);
+ assert.match(js,/launchHref\(app,'native'\)/);
+ assert.match(js,/management-card-\x27\+app.id/);
+ assert.match(js,/renderWorkspace\(\);renderOverview\(\)/);
+ assert.match(css,/\.workspace-cards\s*\{/);
+ assert.doesNotMatch(js,/localStorage|sessionStorage|document\.cookie|<iframe|window\.open/);
+});

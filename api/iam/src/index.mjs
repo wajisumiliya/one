@@ -78,6 +78,17 @@ async function handle(req,env,store){
  if(path==='/api/sso/authorize'&&method==='POST')return json(await authorizeSso(req,env,store,cfg,ref));
  if(path==='/api/sso/payroll/authorize'&&method==='POST')return json(await authorizeSso(req,env,store,cfg,ref,'payroll'));
  if(path==='/api/logout'&&method==='POST'){await store.logout(ref,actor,Date.now());return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)})}
+ // A launcher records only intent, not successful application authentication.
+ // The destination is selected exclusively from the server-side catalog/config.
+ const launch=/^\/launch\/([a-z]+)\/(native|sso)$/.exec(path);
+ if(launch&&method==='GET'){
+  const app=appById(launch[1]),mode=launch[2];
+  if(!app||url.search||req.headers.get('sec-fetch-site')==='cross-site')throw new HttpError(400,'Invalid application launch');
+  const destination=mode==='native'?app.url:appSso(env,app.id)?.startUrl;
+  if(!destination)throw new HttpError(409,'Single sign-on is not configured. Use the native application sign-in.');
+  await store.log(actor,'application_launch_requested',app.id,mode==='native'?'Native application launch requested; sign-in not verified':'SSO pilot launch requested; sign-in not verified');
+  return new Response(null,{status:303,headers:safeHeaders({'Location':destination})});
+ }
  if(path==='/api/dashboard'&&method==='GET')return json({...await dashboard(env,store),identity:actor});
  if(path==='/api/presence'&&method==='GET')return json(await presence());
  if(path==='/api/management/po'&&method==='POST')return json(await executePoManagement(req,env,store,cfg,ref));
