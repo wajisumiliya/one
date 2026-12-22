@@ -252,3 +252,30 @@ test('School SSO is opt-in, MFA-session bound, source-key protected, single use 
  await handleIam(req('/api/logout',{body:{},cookie}),settings,s);
  assert.equal((await relay('check',{sessionHash})).status,403);
 });
+
+test('Payroll SSO is independently bound; School credentials cannot redeem or inspect Payroll grants',async()=>{
+ const s=memory(),schoolKey='b'.repeat(64),payrollKey='c'.repeat(64),schoolAccount='00000000-0000-4000-8000-000000000001',payrollAccount='payroll-owner';
+ const e={...env,IAM_SSO_SCHOOL_ENABLED:'true',IAM_SSO_SCHOOL_KEY:schoolKey,IAM_SSO_SCHOOL_ACCOUNT_ID:schoolAccount,IAM_SSO_PAYROLL_ENABLED:'true',IAM_SSO_PAYROLL_KEY:payrollKey,IAM_SSO_PAYROLL_ACCOUNT_ID:payrollAccount};
+ const grants=new Map(),links=new Map();
+ s.issueSso=async g=>{grants.set(g.hash,g);return true};
+ s.exchangeSso=async q=>{const g=grants.get(q.hash);if(!g||q.app!==g.app||q.binding!==g.binding||q.challenge!==g.challenge||!s.sessions.has(g.ref))return null;grants.delete(q.hash);links.set(q.sessionHash,g);return Date.now()+60000};
+ s.checkSso=async q=>{const g=links.get(q.sessionHash);return !!g&&g.app===q.app&&g.binding===q.binding&&s.sessions.has(g.ref)};
+ const cookie=await login(s,e),state='d'.repeat(64),verifier='e'.repeat(64),challenge=digest(verifier);
+ const resp=await handleIam(req('/api/sso/payroll/authorize',{cookie,body:{state,challenge}}),e,s);assert.equal(resp.status,200);
+ const callback=new URL((await resp.json()).callback);
+ assert.equal(callback.origin,'https://hasanihub.onrender.com');assert.equal(callback.search,'?iam_sso=callback');
+ const params=new URLSearchParams(callback.hash.slice(1));assert.equal(params.get('state'),state);assert.ok(!callback.search.includes(params.get('code')));
+ const body={code:params.get('code'),verifier,sessionHash:'f'.repeat(64)};
+ const call=(p,key,b,settings=e)=>handleIam(new Request(origin+'/iam/api/sso/'+p,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(b)}),settings,s);
+ assert.equal((await call('exchange',schoolKey,body)).status,403);
+ assert.equal((await call('payroll/exchange',schoolKey,body)).status,403);
+ assert.equal((await call('payroll/exchange',payrollKey,body,{...e,IAM_SSO_PAYROLL_KEY:schoolKey})).status,403);
+ const ok=await call('payroll/exchange',payrollKey,body);assert.equal(ok.status,200);assert.equal((await ok.json()).accountId,payrollAccount);
+ assert.equal((await call('payroll/exchange',payrollKey,body)).status,403);
+ assert.equal((await call('check',schoolKey,{sessionHash:body.sessionHash})).status,403);
+ assert.equal((await call('payroll/check',payrollKey,{sessionHash:body.sessionHash})).status,200);
+ const data=await (await handleIam(req('/api/dashboard',{cookie}),e,s)).json();
+ assert.deepEqual(data.apps.filter(a=>a.sso).map(a=>a.id).sort(),['payroll','school']);
+ await handleIam(req('/api/logout',{cookie,body:{}}),e,s);
+ assert.equal((await call('payroll/check',payrollKey,{sessionHash:body.sessionHash})).status,403);
+});

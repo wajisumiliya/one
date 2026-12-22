@@ -17,7 +17,7 @@ function renderOverview(){
  const coverage=[['Imported identities',imported.reduce((n,x)=>n+x.total,0)],['Imported applications',imported.length+' / '+a.length],['Synced identities',liveSources.length?liveSources.reduce((n,x)=>n+x.total,0):'—'],['Fresh live applications',fresh.length+' / '+a.length],['Stale snapshots',liveSources.length-fresh.length]];
  $('coverage').replaceChildren(...coverage.map(([label,value])=>{const box=el('div',undefined,'metric');box.append(el('small',label),el('strong',value));return box}));
  $('apps').replaceChildren();for(const app of a){
-  const name=el('div');name.append(el('strong',app.name),el('small',app.reason));
+  const name=el('div');name.append(el('strong',app.name),el('small',app.reason),el('small','SSO: '+app.ssoStatus));
   const actual=app.sources.find(x=>x.source==='live'),live=el('div'),imported=app.sources.find(x=>x.source==='imported'),historical=el('div');
   if(imported)historical.append(el('strong',imported.total+' / '+app.total),el('small',displayTime(imported.captured_at)));else historical.append(status('Not imported'));
   if(actual){const stale=Date.now()-actual.captured_at>86400000;live.append(status(stale?'Stale snapshot':'Live snapshot',stale?'stale':'live'),el('small',actual.total+' accounts · '+actual.admins+' admins'),el('small',actual.active+' active / '+actual.inactive+' inactive · '+displayTime(actual.captured_at)))}

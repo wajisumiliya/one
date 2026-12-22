@@ -1,4 +1,4 @@
-import {schoolSso,authorizeSso,sourceSso} from './sso.mjs';
+import {appSso,authorizeSso,sourceSso} from './sso.mjs';
 import {readFile} from 'node:fs/promises';
 import {APPS,BASELINE_DATE,appById,actions} from './catalog.mjs';
 import {HttpError,digest,ticket,validTicket,equalSecret,authConfig,verifyPassword,matchTotp,cookieValue,sessionCookie,readJson,sameOrigin,safeHeaders} from './security.mjs';
@@ -28,7 +28,7 @@ async function ingress(req,env,store,app){
 }
 async function dashboard(env,store){
  const saved=await store.snapshots();
- return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,sso:app.id==='school'?schoolSso(env):null,configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:{...managementCapabilities(app.id),directConfigured:(app.id==='school'&&directConfigured(env))||(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env)),directActions:app.id==='school'&&directConfigured(env)?directActions:app.id==='payroll'&&payrollConfigured(env)?payrollActions:app.id==='po'&&poConfigured(env)?poActions:[],nativeSignIn:(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env))},mutations:actions.map(action=>({action,enabled:false}))}))};
+ return {baseline_date:BASELINE_DATE,apps:APPS.map(app=>({...app,sso:appSso(env,app.id),ssoStatus:appSso(env,app.id)?'Configured — live verification required':['school','payroll'].includes(app.id)?'Pilot disabled':'Native sign-in required',configured:configured(env,app),sources:saved.filter(s=>s.app===app.id).map(s=>({source:s.source,captured_at:s.captured_at,...summarize(s.records)})),management:{...managementCapabilities(app.id),directConfigured:(app.id==='school'&&directConfigured(env))||(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env)),directActions:app.id==='school'&&directConfigured(env)?directActions:app.id==='payroll'&&payrollConfigured(env)?payrollActions:app.id==='po'&&poConfigured(env)?poActions:[],nativeSignIn:(app.id==='payroll'&&payrollConfigured(env))||(app.id==='po'&&poConfigured(env))},mutations:actions.map(action=>({action,enabled:false}))}))};
 }
 async function presence(){
  try{
@@ -49,6 +49,7 @@ async function handle(req,env,store){
  if(match)return ingress(req,env,store,appById(match[1]));
  if(path==='/api/management/claim')return json(await claimManagement(req,env,store));
  if(['/api/sso/exchange','/api/sso/check'].includes(path))return json(await sourceSso(req,env,store,cfg,path));
+ if(['/api/sso/payroll/exchange','/api/sso/payroll/check'].includes(path))return json(await sourceSso(req,env,store,cfg,path,'payroll'));
  if(method==='POST')sameOrigin(req,env);
  if(!['GET','POST'].includes(method))throw new HttpError(405,'Method not allowed');
  if(path==='/api/login'&&method==='POST'){
@@ -67,7 +68,7 @@ async function handle(req,env,store){
   }
   return json({ok:true},200,{'Set-Cookie':sessionCookie(raw)});
  }
- if(method==='GET'&&path==='/sso/school')return asset('sso.html');
+ if(method==='GET'&&['/sso/school','/sso/payroll'].includes(path))return asset('sso.html');
  if(method==='GET'&&['/sso.js','/style.css','/login.js','/Logo.jpeg'].includes(path))return asset(path.slice(1));
  const raw=cookieValue(req),ref=raw?digest(raw):null;
  const authenticated=ref&&await store.session(ref,cfg.email,cfg.version,Date.now());
@@ -75,6 +76,7 @@ async function handle(req,env,store){
  if(!authenticated)throw new HttpError(401,'Sign in with IAM MFA first');
  const actor=cfg.email;
  if(path==='/api/sso/authorize'&&method==='POST')return json(await authorizeSso(req,env,store,cfg,ref));
+ if(path==='/api/sso/payroll/authorize'&&method==='POST')return json(await authorizeSso(req,env,store,cfg,ref,'payroll'));
  if(path==='/api/logout'&&method==='POST'){await store.logout(ref,actor,Date.now());return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)})}
  if(path==='/api/dashboard'&&method==='GET')return json({...await dashboard(env,store),identity:actor});
  if(path==='/api/presence'&&method==='GET')return json(await presence());
