@@ -1646,6 +1646,26 @@ html.tv-performance .tv-tile h2{font-family:Arial,Helvetica,sans-serif!important
 html.tv-performance .tv-status{font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(10px,.85vw,21px)!important;line-height:1.4!important;color:#e4efff!important;background:#071a32!important;border:1px solid #365779!important;border-radius:6px!important;padding:4px 6px!important;width:100%!important;box-sizing:border-box!important;text-align:center!important;white-space:normal!important}
 html.tv-performance .header-right .clock{border:2px solid #273990!important;border-bottom:4px solid #ee1b24!important;border-radius:10px!important}
 </style><style id="tv-static-stability">html.tv-performance *,html.tv-performance *::before,html.tv-performance *::after{animation:none!important;transition:none!important;will-change:auto!important;backdrop-filter:none!important;filter:none!important}html.tv-performance body::after,html.tv-performance .glow-band,html.tv-performance .wave,html.tv-performance .celebration-layer,html.tv-performance #center-focus{display:none!important}html.tv-performance .books-fill img.books-color{clip-path:none!important;-webkit-clip-path:none!important;opacity:1!important}html.tv-performance .tv-tile{transform:none!important}html.tv-performance .holo-progress{display:none!important}</style>
+<style id="corporate-contact-footer">
+main{grid-template-rows:minmax(0,10.5dvh) minmax(0,1fr) auto!important}
+@media(max-width:899px){html:not(.tv-performance) main{grid-template-rows:78px minmax(0,1fr) auto!important}}
+html.tv-performance main{grid-template-rows:minmax(76px,12vh) minmax(0,1fr) auto!important}
+#corporate-footer{grid-row:3;position:relative;z-index:3;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 8px;background:#fff;color:#475569;border-top:1px solid #dce3ec;border-radius:6px;padding:5px 8px;font:11px/1.35 Arial,sans-serif;text-align:center}
+#corporate-footer button{border:0;background:none;color:#233d75;text-decoration:underline;cursor:pointer;font:inherit;padding:2px 4px}
+#contact-dialog{width:min(440px,92vw);box-sizing:border-box;margin:auto;padding:22px;background:linear-gradient(145deg,#183655,#0a1b35);border:1px solid #c6a66b;border-radius:20px;color:#fff;box-shadow:0 24px 70px #0008}
+#contact-dialog .contact-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px;border-bottom:1px solid #b69a61;padding-bottom:14px}
+#contact-dialog h2{margin:0;font-size:23px;color:#fff}
+#contact-dialog .contact-kicker{font-size:10px;letter-spacing:1.4px;color:#e6c37c;margin-top:5px}
+#contact-dialog form{margin-left:auto}
+#contact-dialog .contact-close{background:#ffffff16;border:1px solid #ffffff30;border-radius:8px;color:white;font-size:20px;cursor:pointer;padding:4px 10px}
+#contact-dialog .contact-card{background:#fff;border-radius:12px;padding:6px 14px}
+#contact-dialog .contact-card a{display:flex;align-items:center;gap:12px;padding:14px 0;color:#183655;text-decoration:none;overflow-wrap:anywhere}
+#contact-dialog .contact-card a+a{border-top:1px solid #e1e7ef}
+#contact-dialog .contact-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;background:#eef2f8;border-radius:10px;font-size:20px}
+#contact-dialog small{display:block;color:#64748b;font-size:11px;margin-bottom:4px}
+#contact-dialog strong{font-size:14px}
+#contact-dialog .contact-company{text-align:center;color:#e6c37c;font-size:10px;letter-spacing:1px;margin-top:16px}
+</style>
 </head>
 <body>
   <div class="glow-band"></div>
@@ -1672,6 +1692,8 @@ html.tv-performance .header-right .clock{border:2px solid #273990!important;bord
       <path d="M0 12 Q360 65 720 26 T1440 12 V50H0Z" fill="#08285d"/>
       <path d="M0 12 Q360 65 720 26 T1440 12" stroke="#ffca00" stroke-width="5" fill="none"/>
     </svg>
+    <footer id="corporate-footer"><span>© <span id="corporate-year">2026</span> HASANI EDAR SDN. BHD. · 199801000949 (457075-U) · All Rights Reserved.</span><button type="button" id="contact-open">Contact Us</button></footer>
+    <dialog id="contact-dialog" aria-labelledby="contact-title"><div class="contact-heading"><div><h2 id="contact-title">Contact Us</h2><div class="contact-kicker">HASANI ONE · CORPORATE SUPPORT</div></div><form method="dialog"><button class="contact-close" aria-label="Close contact details">×</button></form></div><div class="contact-card"><a href="tel:+60194757733"><span class="contact-icon" aria-hidden="true">☎</span><span><small>Contact number</small><strong>+60 19-475 7733</strong></span></a><a href="mailto:hasanibooks.acc@gmail.com"><span class="contact-icon" aria-hidden="true">✉</span><span><small>Email address</small><strong>hasanibooks.acc@gmail.com</strong></span></a></div><div class="contact-company">HASANI EDAR SDN. BHD.</div></dialog>
   </main>
 
 <script>
@@ -2056,5 +2078,8 @@ document.addEventListener('pointerover',e=>{if(document.documentElement.classLis
 document.addEventListener('pointerout',e=>{if(active&&!active.contains(e.relatedTarget))hide()});
 document.addEventListener('click',hide,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});window.addEventListener('blur',hide);window.addEventListener('resize',hide);
 })();
+</script><script>
+document.getElementById('corporate-year').textContent=new Intl.DateTimeFormat('en-MY',{year:'numeric',timeZone:'Asia/Kuala_Lumpur'}).format(new Date());
+document.getElementById('contact-open').addEventListener('click',()=>document.getElementById('contact-dialog').showModal());
 </script></body>
 </html>
