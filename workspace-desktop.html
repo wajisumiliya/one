@@ -1666,6 +1666,7 @@ html.tv-performance main{grid-template-rows:minmax(76px,12vh) minmax(0,1fr) auto
 #contact-dialog strong{font-size:14px}
 #contact-dialog .contact-company{text-align:center;color:#e6c37c;font-size:10px;letter-spacing:1px;margin-top:16px}
 </style>
+<link rel="stylesheet" href="/assets/obsidian-v1.css">
 </head>
 <body>
   <div class="glow-band"></div>
@@ -1832,7 +1833,7 @@ return '<div class="photo-scene" style="--scene:url(assets/device-'+(i===4?7:i)+
       document.getElementById("next-apps").hidden=(page+1)*pageCapacity>=apps.length;
       appRoot.innerHTML=visibleApps.map(([name,desc,url,accent,path,image,id],i)=>`
         <article class="card" style="--accent:${esc(/^#[0-9a-f]{6}$/i.test(accent)?accent:"#1550a3")};--order:${i}">
-          <div class="media device-stage">${showroomScreen(defaultApps.some(a=>a[0]===name)?defaultApps.findIndex(a=>a[0]===name):(page*pageCapacity+i)%8,image,name)}</div>
+          <div class="media device-stage${defaultApps.some(a=>a[0]===name)?" obsidian-stage":""}">${defaultApps.some(a=>a[0]===name)?`<div class="obsidian-art" data-obsidian="${defaultApps.findIndex(a=>a[0]===name)}" aria-hidden="true"></div>`:""}${showroomScreen(defaultApps.some(a=>a[0]===name)?defaultApps.findIndex(a=>a[0]===name):(page*pageCapacity+i)%8,image,name)}</div>
           <div class="content"><div class="symbol"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="${esc(path)}"/></svg></div><h2>${esc(name)}</h2></div>
           <a class="card-hitarea" target="_blank" rel="noopener noreferrer" href="${esc(safeURL(url))}" aria-label="Open ${esc(name)} login page"></a>
