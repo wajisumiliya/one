@@ -72,21 +72,6 @@ html:not(.tv-performance) main>header{
 html:not(.tv-performance) .header-left .brand,html:not(.tv-performance) .header-group-center{
   background:linear-gradient(#fff,#f7f9fc)!important;box-shadow:0 3px 10px #0006,inset 0 1px 0 #fff!important;border-radius:7px!important;
 }
-html:not(.tv-performance) .header-left .brand .books-fill img:first-child{filter:none!important;opacity:1!important}
-html:not(.tv-performance) .header-left .brand .books-fill .books-color{visibility:hidden!important}
-html:not(.tv-performance) .header-group-center .holo-group svg g[clip-path]{clip-path:none!important}
-html:not(.tv-performance) .header-right .clock{
-  background:linear-gradient(145deg,#293843,#101a24 70%)!important;border:1px solid #738697!important;border-radius:8px!important;
-  box-shadow:inset 0 1px 0 #ffffff22,0 4px 12px #0006!important;color:#eaf3fc!important;
-  padding:4px 8px!important;gap:3px!important;width:clamp(148px,13vw,270px)!important;
-}
-html:not(.tv-performance) .header-right .clock #date{background:transparent!important;border:0!important;color:#c5d5e4!important;font-size:clamp(9px,.78vw,14px)!important;letter-spacing:.09em!important;font-weight:600!important;padding:0!important}
-html:not(.tv-performance) .header-right .clock #time{color:#f5faff!important;font-size:clamp(19px,2vw,34px)!important;line-height:1!important;letter-spacing:.025em!important;font-weight:700!important;text-shadow:0 0 12px #82c7ff28!important}
-html:not(.tv-performance) .header-right .clock .holo-side,html:not(.tv-performance) .header-right .clock #holo-sec{color:#8bd7ff!important}
-html:not(.tv-performance) #holo-sec::before{color:#adbdcc}
-html:not(.tv-performance) .header-right .clock .online-counter{background:#08121d!important;border:1px solid #476275!important;color:#dceafb!important;border-radius:4px!important;padding:2px 4px!important;font-size:clamp(9px,.7vw,13px)!important;font-weight:600!important}
-html:not(.tv-performance) .header-right .clock #online-number{color:#a4eaff!important}
-html:not(.tv-performance) .header-right .clock .online-dot{background:#81cafa!important;animation:none!important}
 html:not(.tv-performance) main>.apps{gap:clamp(8px,1vw,17px)!important}
 html:not(.tv-performance) .apps>.card,html:not(.tv-performance) .apps>.card:nth-child(n+5){
   border:2px solid transparent!important;border-radius:clamp(12px,1.35vw,22px)!important;padding:clamp(3px,.35vw,6px)!important;
@@ -136,14 +121,9 @@ html:not(.tv-performance) #corporate-footer{
   html:not(.tv-performance) main{grid-template-rows:78px minmax(0,1fr) auto!important;padding:5px!important;gap:5px!important}
   html:not(.tv-performance) main>.apps{gap:6px!important}
   html:not(.tv-performance) .apps>.card,html:not(.tv-performance) .apps>.card:nth-child(n+5){border-width:1px!important;border-radius:10px!important;padding:3px!important}
-  html:not(.tv-performance) .header-right .clock{width:100%!important;max-width:180px!important;padding:1px 4px!important;gap:1px!important}
-  html:not(.tv-performance) .header-right .clock #date{font-size:8px!important;line-height:10px!important}
-  html:not(.tv-performance) .header-right .clock #time{font-size:17px!important;line-height:17px!important}
-  html:not(.tv-performance) .header-right .clock .online-counter{padding:0!important;font-size:8px!important;line-height:10px!important}
   html:not(.tv-performance) #corporate-footer{font-size:9px!important;padding:3px 4px!important}
 }
 @media(max-height:520px) and (orientation:landscape){
   html:not(.tv-performance) main{grid-template-rows:44px minmax(0,1fr) auto!important}
-  html:not(.tv-performance) .header-right .clock{width:19vw!important;height:auto!important;max-height:100%!important;padding:1px 4px!important}
 }
 @media(prefers-reduced-motion:reduce){html:not(.tv-performance) .apps>.card .obsidian-stage::after{animation:none!important}}

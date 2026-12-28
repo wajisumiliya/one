@@ -1601,7 +1601,7 @@ document.addEventListener("DOMContentLoaded",function(){
  {
  var now=new Date(Date.now()+28800000),hh=now.getUTCHours(),mm=now.getUTCMinutes(),ss=now.getUTCSeconds(),pad=function(n){return (n<10?"0":"")+n;};
  var values={"holo-hm":pad(hh)+":"+pad(mm),"holo-sec":pad(ss),"date":["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][now.getUTCDay()]+", "+now.getUTCDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][now.getUTCMonth()]+" "+now.getUTCFullYear()};
- for(var id in values){var el=document.getElementById(id);if(el&&el.textContent!==values[id])el.textContent=values[id];}
+ for(var id in values){var el=document.getElementById(id);if(el&&el.textContent!==values[id]){el.textContent=values[id];if(id==="holo-sec"&&!tv&&el.animate&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){el.animate([{opacity:.55},{opacity:1}],{duration:240,easing:"ease-out"});}}}
  }
 
  if(!cover)return;
@@ -1666,7 +1666,7 @@ html.tv-performance main{grid-template-rows:minmax(76px,12vh) minmax(0,1fr) auto
 #contact-dialog strong{font-size:14px}
 #contact-dialog .contact-company{text-align:center;color:#e6c37c;font-size:10px;letter-spacing:1px;margin-top:16px}
 </style>
-<link rel="stylesheet" href="/assets/obsidian-v1.css?v=20261228-2">
+<link rel="stylesheet" href="/assets/obsidian-v1.css?v=20261228-3">
 </head>
 <body>
   <div class="glow-band"></div>
