@@ -127,3 +127,18 @@ html:not(.tv-performance) #corporate-footer{
   html:not(.tv-performance) main{grid-template-rows:44px minmax(0,1fr) auto!important}
 }
 @media(prefers-reduced-motion:reduce){html:not(.tv-performance) .apps>.card .obsidian-stage::after{animation:none!important}}
+
+/* Metallic Pastel Edition — application titles only. Colours follow the actual
+   artwork identity, not card order, so administrator reordering is safe. */
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="0"]){--obsidian-title-color:#83C5FF}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="1"]){--obsidian-title-color:#F4D17D}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="2"]){--obsidian-title-color:#78E4E5}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="3"]){--obsidian-title-color:#FF9DA6}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="4"]){--obsidian-title-color:#DBACFF}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="5"]){--obsidian-title-color:#BEB4FF}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="6"]){--obsidian-title-color:#7DE9B7}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art[data-obsidian="7"]){--obsidian-title-color:#95C9FF}
+html:not(.tv-performance) .apps>.card:has(.obsidian-art) h2{
+  color:var(--obsidian-title-color,#fff)!important;
+  text-shadow:0 1px 3px #05101fbb,0 0 9px color-mix(in srgb,var(--obsidian-title-color,#fff) 16%,transparent)!important;
+}
