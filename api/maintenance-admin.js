@@ -1,4 +1,4 @@
-// Server-to-server maintenance control; never expose the Worker key to browsers.
+// Server-to-server maintenance control; never expose the gateway key to browsers.
 export function createMaintenanceProxy({env=process.env,fetchImpl=fetch,equalPassword}) {
  const config=()=>{
   if(env.MAINTENANCE_CONTROL_ENABLED!=="true" || typeof env.MAINTENANCE_CONTROL_KEY!=="string" || env.MAINTENANCE_CONTROL_KEY.length<32) return null;

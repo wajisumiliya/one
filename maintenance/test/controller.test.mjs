@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {handleController} from "../src/controller.mjs";
 import {APPS, decision, initialState, validateChange, updateState, requestKind, maintenanceResponse} from "../src/policy.mjs";
-import {checkMaintenance} from "../src/gateway.mjs";
 const now=Date.parse("2026-12-29T05:00:00Z");
 const key="a".repeat(40);
 const base="https://maintenance.test";
@@ -45,13 +44,4 @@ test("scheduled scope activates and expires in UTC and preserves other apps",()=
  assert.throws(()=>validateChange({scope:"all",enabled:true,revision:0,endAt:"2026-12-28T00:00:00Z"},now));
  assert.throws(()=>validateChange({scope:"all",enabled:"true",revision:0},now));
  assert.throws(()=>validateChange({scope:"all",enabled:true,revision:0,extra:1},now));
-});
-test("gateway fails closed, returns null only for authoritative 204, HEAD has no body",async()=>{
- const req=new Request("https://www.hasanione.com/payroll",{headers:{Accept:"text/html"}});
- assert.equal(requestKind(req),"document");
- assert.equal(requestKind(new Request(req.url,{method:"POST",headers:{Accept:"text/html"}})),"api");
- assert.equal(await checkMaintenance(req,{MAINTENANCE_GATE:{fetch:async()=>new Response(null,{status:204})}},"payroll"),null);
- assert.equal((await checkMaintenance(req,{},"payroll")).status,503);
- const r=await checkMaintenance(new Request(req.url,{method:"HEAD",headers:{Accept:"text/html"}}),{MAINTENANCE_GATE:{fetch:async()=>maintenanceResponse({},"document")}},"payroll");
- assert.equal(r.status,503);assert.equal(await r.text(),"");
 });

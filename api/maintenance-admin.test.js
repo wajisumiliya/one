@@ -6,7 +6,7 @@ const env={MAINTENANCE_CONTROL_ENABLED:"true",MAINTENANCE_CONTROL_URL:"https://t
 test("unconfigured proxy cannot issue control calls",async()=>{
  const res=response();await createMaintenanceProxy({env:{},equalPassword:()=>true,fetchImpl:()=>assert.fail("unexpected fetch")})({method:"GET"},res);assert.equal(res.statusCode,503);
 });
-test("password is required; backend key and password never reach client or worker body",async()=>{
+test("password is required; backend key and password never reach client or gateway body",async()=>{
  let sent;const fetchImpl=async(url,options)=>{sent={url,options};return Response.json({revision:1,effective:{},audit:[]})};
  const p=createMaintenanceProxy({env,equalPassword:p=>p==="confirmed",fetchImpl});
  const res=response();await p({method:"POST",body:{password:"bad"}},res);assert.equal(res.statusCode,403);assert.equal(sent,undefined);

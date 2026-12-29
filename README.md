@@ -85,4 +85,4 @@ Neon and most production providers require TLS. `PG_SSL=false` is intended only 
 
 ## Global maintenance control
 
-A review-only Cloudflare controller, safe gateway adapter and protected Super Admin maintenance panel are provided in `maintenance/`. See [the controlled rollout guide](maintenance/README.md). The feature remains disabled until the actual gateway and direct application origins are integrated and verified; no existing application database changes are required.
+A review-only Render maintenance gateway, dedicated PostgreSQL metadata schema and protected Super Admin panel are provided in `maintenance/`. See [the controlled rollout guide](maintenance/README.md). The feature remains disabled until all 19 rewrite rules and direct application origins are verified; no existing application database changes are required.
