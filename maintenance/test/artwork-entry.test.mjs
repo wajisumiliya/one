@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createServer} from "node:http";
+import {createServer, get} from "node:http";
+const rawGet=url=>new Promise((resolve,reject)=>{get(url,res=>{let body="";res.setEncoding("utf8");res.on("data",chunk=>body+=chunk);res.on("end",()=>resolve({status:res.statusCode,headers:res.headers,body}));}).on("error",reject);});
 import {createGateway} from "../render-gateway.mjs";
 test("rewritten app entries retain artwork without navigation headers", async () => {
  const state={global:{startAt:null,endAt:null,message:"Maintenance"},apps:{}};
@@ -9,10 +10,10 @@ test("rewritten app entries retain artwork without navigation headers", async ()
  try {
  const base="http://127.0.0.1:"+server.address().port;
  for(const app of ["school","po","order","uniform","quotation","fleet","assets","payroll"]){
- const res=await fetch(base+"/"+app);
+ const res=await rawGet(base+"/"+app);
  assert.equal(res.status,503);
- assert.match(res.headers.get("content-type"),/text\/html/);
- assert.match(await res.text(),/data:image\/webp;base64,AAAA/);
+ assert.match(res.headers["content-type"],/text\/html/);
+ assert.match(res.body,/data:image\/webp;base64,AAAA/);
  const api=await fetch(base+"/"+app,{headers:{accept:"application/json"}});
  assert.match(api.headers.get("content-type"),/application\/json/);
  }
