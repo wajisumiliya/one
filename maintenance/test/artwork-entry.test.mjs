@@ -14,6 +14,9 @@ test("rewritten app entries retain artwork without navigation headers", async ()
  assert.equal(res.status,503);
  assert.match(res.headers["content-type"],/text\/html/);
  assert.match(res.body,/data:image\/webp;base64,AAAA/);
+ const click=await fetch(base+"/"+app,{headers:{"sec-fetch-dest":"empty",accept:"*/*"}});
+ assert.match(click.headers.get("content-type"),/text\/html/,app);
+ assert.match(await click.text(),/data:image\/webp;base64,AAAA/);
  const api=await fetch(base+"/"+app,{headers:{accept:"application/json"}});
  assert.match(api.headers.get("content-type"),/application\/json/);
  }
