@@ -48,15 +48,16 @@ export function createGateway({storage,key,artwork,proxy=forward,now=()=>Date.no
    const input=new Request("https://gateway.invalid"+req.url,{method:req.method,headers:req.headers});
    // API requests and all non-document resources receive JSON, never a maintenance HTML form.
    const apiPath=route.url.pathname.split("/").includes("api") || route.url.pathname.startsWith("/_next/");
-   // Render rewrites can omit browser navigation headers. Only known app entry
-   // paths get the fallback; explicit API/resource requests retain JSON.
+   // Entry URLs are document endpoints unless the caller explicitly requests JSON
+   // or identifies a non-document resource. Rewrites and launchers can supply
+   // empty fetch destinations or CORS mode even for application entry requests.
    const entry=path===("/"+route.app)||path===("/"+route.app+"/");
-   const accept=input.headers.get("accept")?.trim();
-   const dest=input.headers.get("sec-fetch-dest");
-   const mode=input.headers.get("sec-fetch-mode");
-   const fallback=entry && ["GET","HEAD"].includes(req.method) &&
-     !dest && (!mode || mode==="navigate") && (!accept || accept==="*/*");
-   const kind=apiPath ? "api" : fallback ? "document" : requestKind(input);
+   const accept=input.headers.get("accept")||"";
+   const dest=input.headers.get("sec-fetch-dest")||"";
+   const explicitJson= /(?:application\/json|application\/[^,;\s]+\+json)/i.test(accept) && !accept.includes("text/html");
+   const entryDocument=entry && ["GET","HEAD"].includes(req.method) &&
+     !explicitJson && ["","empty","document"].includes(dest);
+   const kind=apiPath ? "api" : entryDocument ? "document" : requestKind(input);
    try{
     const state=await storage.get("state");
     const status=decision(state,route.app,now());
