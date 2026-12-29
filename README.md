@@ -81,3 +81,8 @@ Neon and most production providers require TLS. `PG_SSL=false` is intended only 
 - All managed app images must already exist in the static site's `assets/` folder.
 - Apps beyond the first eight can be viewed using the next/previous application controls, preserving the no-scroll layout.
 - The API intentionally permits only known external HTTPS hosting domains for app links and monitoring. Extend `APP_ALLOWED_HOSTS` only for approved public domains.
+
+
+## Global maintenance control
+
+A review-only Cloudflare controller, safe gateway adapter and protected Super Admin maintenance panel are provided in `maintenance/`. See [the controlled rollout guide](maintenance/README.md). The feature remains disabled until the actual gateway and direct application origins are integrated and verified; no existing application database changes are required.

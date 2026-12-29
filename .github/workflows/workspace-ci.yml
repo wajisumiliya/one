@@ -23,7 +23,7 @@ jobs:
         run: |
           node --check api/server.js
           node --check command-centre-ui.js
-          node --test api/*.test.js monitor/*.test.mjs
+          node --test api/*.test.js monitor/*.test.mjs maintenance/test/*.test.mjs
       - name: Audit central API production dependencies
         working-directory: api
         run: |

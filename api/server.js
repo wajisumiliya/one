@@ -14,6 +14,7 @@ import { initCommandCentre, runCommandChecks, commandHealth, commandAnalytics, H
 
 import { installExternalMonitor } from "./external-monitor.js";
 import { installIam } from "./iam/src/render.mjs";
+import { createMaintenanceProxy } from "./maintenance-admin.js";
 
 const { Pool } = pg;
 const app = express();
@@ -312,6 +313,9 @@ app.post("/api/admin/login",(req,res)=>{
  const token=jwt.sign({role:"admin"},SECRET,{algorithm:"HS256",expiresIn:"4h",issuer:"hasani-workspace"});
  res.json({token,expires_in:14400});
 });
+const maintenanceProxy=createMaintenanceProxy({equalPassword});
+app.get("/api/admin/maintenance",admin,maintenanceProxy);
+app.post("/api/admin/maintenance",admin,rateLimit({windowMs:15*60_000,limit:8,skipSuccessfulRequests:true,standardHeaders:"draft-7",legacyHeaders:false}),maintenanceProxy);
 app.get("/api/admin/apps",admin,async(req,res,next)=>{try{res.json((await pool.query("SELECT * FROM apps ORDER BY sort_order,title")).rows)}catch(e){next(e)}});
 app.post("/api/admin/apps",admin,async(req,res,next)=>{try{
  const validation=validateApp(req.body);if(validation.error)return res.status(400).json({error:validation.error});const a=validation.data;

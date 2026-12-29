@@ -1,0 +1,19 @@
+name = "hasani-one-maintenance"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# No production domain routes here. Bind this service to the existing gateways only after review.
+[[durable_objects.bindings]]
+name = "CONTROLLER"
+class_name = "MaintenanceController"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MaintenanceController"]
+
+[[rules]]
+type = "Data"
+globs = ["**/*.webp"]
+fallthrough = true
