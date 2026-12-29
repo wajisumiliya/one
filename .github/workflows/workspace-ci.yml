@@ -23,9 +23,17 @@ jobs:
         run: |
           node --check api/server.js
           node --check command-centre-ui.js
-          node --test api/*.test.js monitor/*.test.mjs
+          node --check maintenance/server.mjs
+          node --check maintenance/render-gateway.mjs
+          node --test api/*.test.js monitor/*.test.mjs maintenance/test/*.test.mjs
       - name: Audit central API production dependencies
         working-directory: api
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+
+      - name: Audit maintenance gateway dependencies
+        working-directory: maintenance
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --audit-level=high

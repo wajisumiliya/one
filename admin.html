@@ -81,7 +81,7 @@ html{scroll-padding-top:90px}body{background:#f1f4f8}header{height:68px;position
 <section id="login" class="panel hidden"><img class="login-one-logo" src="/assets/hasanione.png" alt="hasaniOne"><div class="shield" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6z"/><path d="m8 12 3 3 5-6"/></svg></div><h2>Welcome back</h2><p class="small">hasaniOne Administration Portal</p>
 <form id="login-form"><label>Admin password <input id="pass" type="password" required minlength="12" autocomplete="current-password" placeholder="Enter administrator password"></label>
 <label class="password-toggle"><input type="checkbox" id="show-pass"> Show password</label><div class="form-actions"><button type="submit">Secure Sign In →</button></div></form><p class="small">Restricted to authorised administrators</p></section>
-<div id="workspace" class="hidden"><aside class="sidebar"><div class="side-brand"><img src="/assets/hasanione.png" alt="hasaniOne"><small>ADMINISTRATION</small></div><strong>WORKSPACE</strong><button data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</button><button data-page="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Live Activity</button><button data-page="applications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/></svg>Applications</button><button data-page="announcements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 15l2 6"/></svg>Announcements</button><button data-page="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V7m5 9V4"/></svg>Usage Reports</button><a class="iam-link" href="https://hasani-workspace-api.onrender.com/iam/" target="_blank" rel="noopener noreferrer">Identity &amp; Access Management ↗</a><button id="side-logout">Sign out</button></aside><div class="admin-content"><div class="page-intro"><small>HASANIONE / ADMINISTRATION</small><h2 id="page-heading">Administration Overview</h2><p id="page-description"></p></div><div id="summary" class="summary"><div><span class="metric-icon metric-0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><small>Applications</small><strong id="app-total">—</strong></div><div><span class="metric-icon metric-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span><small>Active sessions</small><strong id="session-total">—</strong></div><div><span class="metric-icon metric-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 15l2 6"/></svg></span><small>Published announcements</small><strong id="announcement-total">—</strong></div></div>
+<div id="workspace" class="hidden"><aside class="sidebar"><div class="side-brand"><img src="/assets/hasanione.png" alt="hasaniOne"><small>ADMINISTRATION</small></div><strong>WORKSPACE</strong><button data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</button><button data-page="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Live Activity</button><button data-page="applications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/></svg>Applications</button><button data-page="maintenance">Maintenance Control</button><button data-page="announcements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 15l2 6"/></svg>Announcements</button><button data-page="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V7m5 9V4"/></svg>Usage Reports</button><a class="iam-link" href="https://hasani-workspace-api.onrender.com/iam/" target="_blank" rel="noopener noreferrer">Identity &amp; Access Management ↗</a><button id="side-logout">Sign out</button></aside><div class="admin-content"><div class="page-intro"><small>HASANIONE / ADMINISTRATION</small><h2 id="page-heading">Administration Overview</h2><p id="page-description"></p></div><div id="summary" class="summary"><div><span class="metric-icon metric-0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><small>Applications</small><strong id="app-total">—</strong></div><div><span class="metric-icon metric-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span><small>Active sessions</small><strong id="session-total">—</strong></div><div><span class="metric-icon metric-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 15l2 6"/></svg></span><small>Published announcements</small><strong id="announcement-total">—</strong></div></div>
 <section class="panel" id="live-online-panel" aria-label="Live online sessions">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div>
@@ -117,6 +117,27 @@ html{scroll-padding-top:90px}body{background:#f1f4f8}header{height:68px;position
 </div>
 <div class="form-actions"><button type="submit">Save application</button><button type="button" class="secondary" id="app-reset">Clear form</button></div>
 </form></section>
+<section class="panel" id="maintenance-panel" aria-label="Maintenance control">
+<h2>Global Maintenance Control</h2>
+<p class="small">Controls maintenance policy for the eight registered applications. Activation is available only after the gateways and origins have been configured and verified.</p>
+<p id="maintenance-status" role="status" aria-live="polite">Loading policy…</p>
+<div id="maintenance-apps" class="list"></div>
+<div class="form-grid">
+<label class="wide">Public maintenance message<textarea id="maintenance-message" maxlength="300">We are performing system improvements. Please check back shortly.</textarea></label>
+<label>Start (MYT, optional)<input id="maintenance-start" type="datetime-local"></label>
+<label>End (MYT, optional)<input id="maintenance-end" type="datetime-local"></label>
+<label>Confirm administrator password<input id="maintenance-password" type="password" autocomplete="current-password" maxlength="512"></label>
+</div>
+<div class="form-actions">
+<button type="button" class="danger" id="maintenance-on" disabled>Activate all applications</button>
+<button type="button" class="secondary" id="maintenance-off" disabled>Restore all applications</button>
+<button type="button" class="secondary" id="maintenance-refresh">Refresh policy</button>
+</div>
+<div class="form-grid"><label>Individual application<select id="maintenance-scope"><option value="payroll">Payroll</option><option value="school">School Purchase</option><option value="po">PO Tracker</option><option value="order">Order System</option><option value="uniform">Uniform Tracker</option><option value="quotation">Quotation</option><option value="fleet">Fleet Care</option><option value="assets">Company Asset System</option></select></label></div>
+<div class="form-actions"><button type="button" class="danger" id="maintenance-app-on" disabled>Activate selected</button><button type="button" class="secondary" id="maintenance-app-off" disabled>Restore selected</button></div>
+<p class="small">Restoring all also clears individual and scheduled windows. Restoring an individual app does not override active global maintenance.</p>
+<h3>Recent maintenance activity</h3><div id="maintenance-history" class="list"></div>
+</section>
 <section class="panel" id="announcements-panel"><h2>Announcements</h2><div class="section-label">Announcement history</div><div id="announcement-list" class="list"></div>
 <form id="announcement-form"><h3>Compose announcement</h3><input type="hidden" id="announcement-id">
 <div class="form-grid"><label>Heading<input id="announcement-title" maxlength="120" required></label>
@@ -135,8 +156,8 @@ const api=(window.HASANI_API_BASE||"").replace(/\/$/,"");
 const $=id=>document.getElementById(id);
 let token="",apps=[],announcements=[];
 function info(message){$("notice").textContent=message}
-function show(id){if(id==="workspace"){const requested=location.hash.slice(1);selectPage(["applications","announcements","reports","activity"].includes(requested)?requested:"overview");}["setup","login","workspace"].forEach(name=>$(name).classList.toggle("hidden",name!==id))}
-function selectPage(page){$("workspace").dataset.page=page;$("page-description").textContent={overview:"Workspace performance and recent activity at a glance.",activity:"Monitor active browser sessions and recent application launches.",applications:"Maintain the application directory, display order and visibility.",announcements:"Create and manage notices published to the workspace.",reports:"Review portal launch statistics by application and date."}[page];const ids=["live-online-panel","activity-panel","applications-panel","announcements-panel","reports-panel"];const visible={overview:[ids[1]],activity:ids.slice(0,2),applications:[ids[2]],announcements:[ids[3]],reports:[ids[4]]}[page];ids.forEach(id=>$(id).classList.toggle("hidden",!visible.includes(id)));$("summary").classList.toggle("hidden",page!=="overview");$("page-heading").textContent={overview:"Administration Overview",activity:"Live Activity",applications:"Application Management",announcements:"Announcements",reports:"Usage Reports"}[page];document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page))}
+function show(id){if(id==="workspace"){const requested=location.hash.slice(1);selectPage(["applications","announcements","reports","activity","maintenance"].includes(requested)?requested:"overview");}["setup","login","workspace"].forEach(name=>$(name).classList.toggle("hidden",name!==id))}
+function selectPage(page){$("workspace").dataset.page=page;$("page-description").textContent={overview:"Workspace performance and recent activity at a glance.",activity:"Monitor active browser sessions and recent application launches.",applications:"Maintain the application directory, display order and visibility.",announcements:"Create and manage notices published to the workspace.",reports:"Review portal launch statistics by application and date.",maintenance:"Manage scheduled and immediate application maintenance."}[page];const ids=["live-online-panel","activity-panel","applications-panel","announcements-panel","reports-panel","maintenance-panel"];const visible={overview:[ids[1]],activity:ids.slice(0,2),applications:[ids[2]],announcements:[ids[3]],reports:[ids[4]],maintenance:[ids[5]]}[page];ids.forEach(id=>$(id).classList.toggle("hidden",!visible.includes(id)));$("summary").classList.toggle("hidden",page!=="overview");$("page-heading").textContent={overview:"Administration Overview",activity:"Live Activity",applications:"Application Management",announcements:"Announcements",reports:"Usage Reports",maintenance:"Maintenance Control"}[page];document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="maintenance")refreshMaintenance()}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>selectPage(b.dataset.page)));
 $("side-logout").addEventListener("click",()=>$("logout").click());
 $("show-pass").addEventListener("change",e=>$("pass").type=e.target.checked?"text":"password");
@@ -160,6 +181,59 @@ async function request(path,options={}){
  if(!res.ok){if(res.status===401){token="";show("login")}throw Error(data.error||"Request failed ("+res.status+")")}
  return data;
 }
+let maintenanceState=null,maintenanceBusy=false;
+const maintenanceNames={payroll:"Payroll",school:"School Purchase",po:"PO Tracker",order:"Order System",uniform:"Uniform Tracker",quotation:"Quotation",fleet:"Fleet Care",assets:"Company Asset System"};
+function maintenanceButtons(){
+ for(const id of ["maintenance-on","maintenance-off","maintenance-app-on","maintenance-app-off"]) $(id).disabled=maintenanceBusy||!maintenanceState;
+ $("maintenance-refresh").disabled=maintenanceBusy;
+}
+function maintenanceTime(value){
+ if(!value)return "—";
+ return new Intl.DateTimeFormat("en-MY",{timeZone:"Asia/Kuala_Lumpur",dateStyle:"medium",timeStyle:"short"}).format(new Date(value))+" MYT";
+}
+function maintenanceDisplay(state){
+ maintenanceState=state;const list=$("maintenance-apps");list.replaceChildren();
+ for(const [id,label] of Object.entries(maintenanceNames)){
+  const rule=state.effective[id] ? (state.global && (!state.global.startAt||Date.parse(state.global.startAt)<=Date.now()) && (!state.global.endAt||Date.parse(state.global.endAt)>Date.now()) ? state.global : state.apps[id]) : state.apps[id];
+  const stateLabel=state.effective[id]?"Maintenance policy active":rule?.startAt&&Date.parse(rule.startAt)>Date.now()?"Scheduled · "+maintenanceTime(rule.startAt):"Normal policy";
+  row(list,label,stateLabel,[]);
+ }
+ const history=$("maintenance-history");history.replaceChildren();
+ for(const item of state.audit)row(history,(item.enabled?"Enabled: ":"Restored: ")+(item.scope==="all"?"All applications":maintenanceNames[item.scope]||item.scope),maintenanceTime(item.at),[]);
+ const count=Object.values(state.effective).filter(Boolean).length;
+ $("maintenance-status").textContent=count+" of 8 applications have active maintenance policy · revision "+state.revision;
+ if(state.global?.startAt&&Date.parse(state.global.startAt)>Date.now())$("maintenance-status").textContent+=" · Global start "+maintenanceTime(state.global.startAt);
+ maintenanceButtons();
+}
+async function refreshMaintenance(){
+ if(!token||maintenanceBusy)return;maintenanceBusy=true;maintenanceState=null;maintenanceButtons();
+ try{maintenanceDisplay(await request("/api/admin/maintenance"))}
+ catch(e){$("maintenance-status").textContent=e.message;$("maintenance-apps").replaceChildren();$("maintenance-history").replaceChildren()}
+ finally{maintenanceBusy=false;maintenanceButtons()}
+}
+function maintenanceDate(id){
+ const value=$(id).value;
+ return value?new Date(value+"+08:00").toISOString():null;
+}
+async function changeMaintenance(scope,enabled){
+ if(!maintenanceState||maintenanceBusy||!token)return;
+ const password=$("maintenance-password");
+ if(!password.value){$("maintenance-status").textContent="Confirm your administrator password first.";password.focus();return}
+ const target=scope==="all"?"all eight applications":maintenanceNames[scope];
+ if(!confirm((enabled?"Activate maintenance for ":"Restore ")+target+"?"+(!enabled&&scope==="all"?" All scheduled and individual windows will be cleared.":"")))return;
+ let body;
+ try{body={scope,enabled,revision:maintenanceState.revision,password:password.value};if(enabled){body.message=$("maintenance-message").value.trim();body.startAt=maintenanceDate("maintenance-start");body.endAt=maintenanceDate("maintenance-end")}}
+ catch(e){$("maintenance-status").textContent="Check the maintenance dates.";return}
+ password.value="";maintenanceBusy=true;maintenanceButtons();
+ try{maintenanceDisplay(await request("/api/admin/maintenance",{method:"POST",body:JSON.stringify(body)}))}
+ catch(e){maintenanceState=null;$("maintenance-status").textContent=e.message+" Refresh policy before retrying."}
+ finally{maintenanceBusy=false;maintenanceButtons()}
+}
+$("maintenance-refresh").addEventListener("click",refreshMaintenance);
+$("maintenance-on").addEventListener("click",()=>changeMaintenance("all",true));
+$("maintenance-off").addEventListener("click",()=>changeMaintenance("all",false));
+$("maintenance-app-on").addEventListener("click",()=>changeMaintenance($("maintenance-scope").value,true));
+$("maintenance-app-off").addEventListener("click",()=>changeMaintenance($("maintenance-scope").value,false));
 function resetApp(){["app-id","app-title","app-url","app-desc"].forEach(id=>$(id).value="");$("app-color").value="#1550a3";$("app-image").value="assets/app0.webp";$("app-order").value="8";$("app-enabled").value="true"}
 function resetAnnouncement(){["announcement-id","announcement-title","announcement-body"].forEach(id=>$(id).value="");$("announcement-enabled").value="true"}
 async function refreshApps(){
@@ -223,7 +297,7 @@ $("login-form").addEventListener("submit",async e=>{
  e.preventDefault();try{const r=await request("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("pass").value})});token=r.token;$("pass").value="";await bootstrap()}
  catch(e){info(e.message)}
 });
-$("logout").addEventListener("click",()=>{token="";show("login");info("Signed out")});
+$("logout").addEventListener("click",()=>{token="";maintenanceState=null;$("maintenance-password").value="";maintenanceButtons();show("login");info("Signed out")});
 $("app-reset").addEventListener("click",resetApp);
 $("announcement-reset").addEventListener("click",resetAnnouncement);
 $("app-form").addEventListener("submit",async e=>{
