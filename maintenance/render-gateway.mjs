@@ -47,7 +47,16 @@ export function createGateway({storage,key,artwork,proxy=forward,now=()=>Date.no
    if(!["GET","HEAD","POST","PUT","PATCH","DELETE","OPTIONS"].includes(req.method))return send(res,json({error:"Method not allowed"},405),head);
    const input=new Request("https://gateway.invalid"+req.url,{method:req.method,headers:req.headers});
    // API requests and all non-document resources receive JSON, never a maintenance HTML form.
-   const kind=route.url.pathname.split("/").includes("api") || route.url.pathname.startsWith("/_next/") ? "api" : requestKind(input);
+   const apiPath=route.url.pathname.split("/").includes("api") || route.url.pathname.startsWith("/_next/");
+   // Render rewrites can omit browser navigation headers. Only known app entry
+   // paths get the fallback; explicit API/resource requests retain JSON.
+   const entry=path===("/"+route.app)||path===("/"+route.app+"/");
+   const accept=input.headers.get("accept")?.trim();
+   const dest=input.headers.get("sec-fetch-dest");
+   const mode=input.headers.get("sec-fetch-mode");
+   const fallback=entry && ["GET","HEAD"].includes(req.method) &&
+     !dest && (!mode || mode==="navigate") && (!accept || accept==="*/*");
+   const kind=apiPath ? "api" : fallback ? "document" : requestKind(input);
    try{
     const state=await storage.get("state");
     const status=decision(state,route.app,now());
